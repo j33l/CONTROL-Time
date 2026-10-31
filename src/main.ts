@@ -7,7 +7,7 @@ import {
 	getDefaultCategory,
 	normalizeSettings,
 } from './settings';
-import { TimeEntryView, TIME_ENTRY_VIEW_TYPE } from './time-entry-view';
+import { TimeEntryView, TIME_ENTRY_VIEW_TYPE } from './calendar-view';
 
 export default class ControlTimePlugin extends Plugin {
 	timeEntries!: TimeEntryStore;
@@ -27,8 +27,8 @@ export default class ControlTimePlugin extends Plugin {
 			(leaf) => new TimeEntryView(leaf, this)
 		);
 		this.addCommand({
-			id: 'open-time-entries',
-			name: 'Open time entries',
+			id: 'open-calendar-view',
+			name: 'Open Calendar View',
 			callback: () => this.activateTimeEntryView(),
 		});
 		this.addCommand({
@@ -68,7 +68,7 @@ export default class ControlTimePlugin extends Plugin {
 				active: true,
 			});
 			this.app.workspace.setActiveLeaf(leaf, { focus: true });
-			new Notice('Time entries opened.');
+			new Notice('Current week in Calendar view opened.');
 		} catch (error) {
 			const message =
 				error instanceof Error ? error.message : String(error);

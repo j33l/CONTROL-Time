@@ -59,11 +59,11 @@ export class TimeEntryView extends ItemView {
 	}
 
 	getDisplayText(): string {
-		return 'Time entries';
+		return 'CONTROL Time';
 	}
 
 	getIcon(): string {
-		return 'clock-3';
+		return 'calendar';
 	}
 
 	async onOpen(): Promise<void> {
