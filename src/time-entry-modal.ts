@@ -70,6 +70,30 @@ export class TimeEntryModal extends Modal {
 			  };
 		startInput.value = initialTimes.start;
 		endInput.value = initialTimes.end;
+		const durationControls = form.createDiv({
+			cls: 'control-time-duration-controls',
+		});
+		durationControls.createSpan({
+			cls: 'control-time-field-label',
+			text: 'Adjust end time',
+		});
+		const durationButtons = durationControls.createDiv({
+			cls: 'control-time-duration-buttons',
+		});
+		for (const [label, offsetMinutes] of [
+			['-15m', -15],
+			['-30m', -30],
+			['+30m', 30],
+			['+15m', 15],
+		] as const) {
+			const button = durationButtons.createEl('button', {
+				text: label,
+				attr: { type: 'button' },
+			});
+			button.addEventListener('click', () => {
+				adjustTimeInput(endInput, offsetMinutes);
+			});
+		}
 
 		const errorMessage = form.createDiv({
 			cls: 'control-time-form-error',
@@ -197,6 +221,27 @@ export class TimeEntryModal extends Modal {
 			);
 		}
 	}
+}
+
+function adjustTimeInput(input: HTMLInputElement, offsetMinutes: number): void {
+	const match = /^(\d{2}):(\d{2})$/.exec(input.value);
+	if (!match) {
+		return;
+	}
+	const hour = Number(match[1]);
+	const minute = Number(match[2]);
+	const currentMinutes = hour * 60 + minute;
+	if (hour > 23 || minute > 59) {
+		return;
+	}
+	const adjustedMinutes = Math.max(
+		0,
+		Math.min(23 * 60 + 59, currentMinutes + offsetMinutes)
+	);
+	input.value = `${String(Math.floor(adjustedMinutes / 60)).padStart(
+		2,
+		'0'
+	)}:${String(adjustedMinutes % 60).padStart(2, '0')}`;
 }
 
 function addCategoryPicker(
