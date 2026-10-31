@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "skills": {
+    "obsidian-plugin-development": {
+      "source": "wemingt/obsidian-plugin-skill",
+      "sourceType": "github",
+      "skillPath": "skills/obsidian-plugin-development/SKILL.md",
+      "computedHash": "c7ead83b193911b3c3fdec56ba83e540548d9fe0b348d768bb247a2355b0c268"
+    },
+    "obsidian-plugin-react": {
+      "source": "kriss-spy/obsidian-skills",
+      "sourceType": "github",
+      "skillPath": "obsidian-plugin-react/SKILL.md",
+      "computedHash": "87390a9efd8fe2fa244ea5dcd1b208c6cf9ff61b7e0ce196eb3ae278a293f993"
+    }
+  }
+}
