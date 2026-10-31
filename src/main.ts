@@ -1,16 +1,36 @@
 import { Notice, Plugin } from 'obsidian';
 import { TimeEntryStore } from './time-entry-store';
 import { ControlTimeSettingTab } from './settings-tab';
-import { ControlTimeSettings, DEFAULT_SETTINGS, getDefaultCategory, normalizeSettings } from './settings';
+import {
+	ControlTimeSettings,
+	DEFAULT_SETTINGS,
+	getDefaultCategory,
+	normalizeSettings,
+} from './settings';
+import { TimeEntryView, TIME_ENTRY_VIEW_TYPE } from './time-entry-view';
 
 export default class ControlTimePlugin extends Plugin {
 	timeEntries!: TimeEntryStore;
 	settings!: ControlTimeSettings;
 
 	async onload(): Promise<void> {
-		this.settings = normalizeSettings(await this.loadData() ?? DEFAULT_SETTINGS);
-		this.timeEntries = new TimeEntryStore(this.app.vault, this.settings.entryFolder);
+		this.settings = normalizeSettings(
+			(await this.loadData()) ?? DEFAULT_SETTINGS
+		);
+		this.timeEntries = new TimeEntryStore(
+			this.app.vault,
+			this.settings.entryFolder
+		);
 		this.addSettingTab(new ControlTimeSettingTab(this));
+		this.registerView(
+			TIME_ENTRY_VIEW_TYPE,
+			(leaf) => new TimeEntryView(leaf, this)
+		);
+		this.addCommand({
+			id: 'open-time-entries',
+			name: 'Open time entries',
+			callback: () => this.activateTimeEntryView(),
+		});
 		this.addCommand({
 			id: 'open-todays-time-entries',
 			name: "Open today's time entries",
@@ -24,13 +44,36 @@ export default class ControlTimePlugin extends Plugin {
 						entries = await this.timeEntries.readDay(date);
 					}
 					await this.app.workspace.openLinkText(path, '', true);
-					new Notice(`Opened ${path} with ${entries.length} entries.`);
+					new Notice(
+						`Opened ${path} with ${entries.length} entries.`
+					);
 				} catch (error) {
-					const message = error instanceof Error ? error.message : String(error);
-					new Notice(`Could not open today's time entries: ${message}`);
+					const message =
+						error instanceof Error ? error.message : String(error);
+					new Notice(
+						`Could not open today's time entries: ${message}`
+					);
 				}
 			},
 		});
+	}
+
+	async activateTimeEntryView(): Promise<void> {
+		try {
+			const existingLeaf =
+				this.app.workspace.getLeavesOfType(TIME_ENTRY_VIEW_TYPE)[0];
+			const leaf = existingLeaf ?? this.app.workspace.getLeaf('tab');
+			await leaf.setViewState({
+				type: TIME_ENTRY_VIEW_TYPE,
+				active: true,
+			});
+			this.app.workspace.setActiveLeaf(leaf, { focus: true });
+			new Notice('Time entries opened.');
+		} catch (error) {
+			const message =
+				error instanceof Error ? error.message : String(error);
+			new Notice(`Could not open time entries: ${message}`);
+		}
 	}
 
 	setEntryFolder(path: string): string {

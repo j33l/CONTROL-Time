@@ -1,0 +1,487 @@
+import { App, Modal, setIcon } from 'obsidian';
+import { TimeEntry } from './time-entry';
+
+export interface TimeEntryCategoryOption {
+	name: string;
+	color: string;
+}
+
+export class TimeEntryModal extends Modal {
+	constructor(
+		app: App,
+		private readonly date: string,
+		private readonly categories: TimeEntryCategoryOption[],
+		private readonly existingEntry: TimeEntry | undefined,
+		private readonly onSave: (entry: TimeEntry) => Promise<void>,
+		private readonly onDelete?: (id: string) => Promise<void>,
+		private readonly initialStartTime?: string,
+		private readonly initialEndTime?: string
+	) {
+		super(app);
+	}
+
+	onOpen(): void {
+		this.modalEl.addClass('control-time-modal');
+		this.contentEl.empty();
+		this.contentEl.createEl('h2', {
+			text: this.existingEntry ? 'Edit time entry' : 'New time entry',
+		});
+
+		const form = this.contentEl.createEl('form', {
+			cls: 'control-time-entry-form',
+		});
+		const nameInput = this.addTextField(form, 'Name', 'text');
+		nameInput.maxLength = 120;
+		nameInput.required = true;
+		nameInput.value = this.existingEntry?.name ?? '';
+
+		const categoryField = form.createDiv({
+			cls: 'control-time-category-field',
+		});
+		categoryField.createSpan({
+			cls: 'control-time-field-label',
+			text: 'Category',
+		});
+		const categoryInput = addCategoryPicker(
+			categoryField,
+			this.categories,
+			this.existingEntry?.category ?? this.categories[0]?.name ?? ''
+		);
+
+		const timeFields = form.createDiv({ cls: 'control-time-time-fields' });
+		const startInput = this.addTextField(timeFields, 'Start time', 'time');
+		startInput.required = true;
+		const endInput = this.addTextField(timeFields, 'End time', 'time');
+		endInput.required = true;
+		const initialTimes = this.existingEntry
+			? {
+					start: formatTimeInput(
+						this.existingEntry.startUtc,
+						this.existingEntry.timeZone
+					),
+					end: formatTimeInput(
+						this.existingEntry.endUtc,
+						this.existingEntry.timeZone
+					),
+			  }
+			: {
+					start: this.initialStartTime ?? '09:00',
+					end: this.initialEndTime ?? '10:00',
+			  };
+		startInput.value = initialTimes.start;
+		endInput.value = initialTimes.end;
+
+		const errorMessage = form.createDiv({
+			cls: 'control-time-form-error',
+			attr: { role: 'alert', 'aria-live': 'polite' },
+		});
+		const actions = form.createDiv({ cls: 'control-time-form-actions' });
+		const cancelButton = actions.createEl('button', {
+			text: 'Cancel',
+			attr: { type: 'button' },
+		});
+		cancelButton.addEventListener('click', () => this.close());
+		if (this.existingEntry && this.onDelete) {
+			const deleteButton = actions.createEl('button', {
+				text: 'Delete',
+				attr: { type: 'button' },
+			});
+			deleteButton.addEventListener('click', () => {
+				void this.deleteEntry(deleteButton, errorMessage);
+			});
+		}
+		const saveButton = actions.createEl('button', {
+			text: 'Save entry',
+			cls: 'mod-cta',
+			attr: { type: 'submit' },
+		});
+
+		form.addEventListener('submit', (event: SubmitEvent) => {
+			event.preventDefault();
+			void this.saveEntry(
+				nameInput,
+				categoryInput,
+				startInput,
+				endInput,
+				errorMessage,
+				saveButton
+			);
+		});
+		nameInput.focus();
+	}
+
+	onClose(): void {
+		this.contentEl.empty();
+	}
+
+	private addTextField(
+		container: HTMLElement,
+		labelText: string,
+		type: string
+	): HTMLInputElement {
+		const label = container.createEl('label', { text: labelText });
+		return label.createEl('input', {
+			attr: { type, required: 'true' },
+		});
+	}
+
+	private async saveEntry(
+		nameInput: HTMLInputElement,
+		categoryInput: HTMLInputElement,
+		startInput: HTMLInputElement,
+		endInput: HTMLInputElement,
+		errorMessage: HTMLElement,
+		saveButton: HTMLButtonElement
+	): Promise<void> {
+		errorMessage.setText('');
+		const name = nameInput.value.trim();
+		if (!name) {
+			errorMessage.setText('Enter a name for this entry.');
+			nameInput.focus();
+			return;
+		}
+		const timeZone =
+			this.existingEntry?.timeZone ??
+			Intl.DateTimeFormat().resolvedOptions().timeZone;
+		try {
+			const startUtc = wallTimeToUtc(
+				this.date,
+				startInput.value,
+				timeZone
+			);
+			const endUtc = wallTimeToUtc(this.date, endInput.value, timeZone);
+			if (Date.parse(endUtc) <= Date.parse(startUtc)) {
+				throw new Error('End time must be later than start time.');
+			}
+			const entry: TimeEntry = {
+				id: this.existingEntry?.id ?? window.crypto.randomUUID(),
+				name,
+				category: categoryInput.value,
+				startUtc,
+				endUtc,
+				timeZone,
+			};
+			saveButton.disabled = true;
+			await this.onSave(entry);
+			this.close();
+		} catch (error) {
+			errorMessage.setText(
+				error instanceof Error ? error.message : String(error)
+			);
+		} finally {
+			saveButton.disabled = false;
+		}
+	}
+
+	private async deleteEntry(
+		button: HTMLButtonElement,
+		errorMessage: HTMLElement
+	): Promise<void> {
+		if (!this.existingEntry || !this.onDelete) {
+			return;
+		}
+		if (button.dataset.confirm !== 'true') {
+			button.dataset.confirm = 'true';
+			button.setText('Confirm delete');
+			errorMessage.setText('Delete this time entry?');
+			return;
+		}
+		button.disabled = true;
+		try {
+			await this.onDelete(this.existingEntry.id);
+			this.close();
+		} catch (error) {
+			button.disabled = false;
+			errorMessage.setText(
+				error instanceof Error ? error.message : String(error)
+			);
+		}
+	}
+}
+
+function addCategoryPicker(
+	container: HTMLElement,
+	categories: TimeEntryCategoryOption[],
+	selectedCategory: string
+): HTMLInputElement {
+	const picker = container.createDiv({ cls: 'control-time-category-picker' });
+	const valueInput = picker.createEl('input', {
+		attr: { type: 'hidden', name: 'category' },
+	});
+	const selected =
+		categories.find((category) => category.name === selectedCategory) ??
+		categories[0];
+	if (!selected) {
+		return valueInput;
+	}
+	valueInput.value = selected.name;
+
+	const listId = `control-time-category-list-${window.crypto.randomUUID()}`;
+	const trigger = picker.createEl('button', {
+		cls: 'control-time-category-trigger',
+		attr: {
+			type: 'button',
+			role: 'combobox',
+			'aria-label': 'Category',
+			'aria-haspopup': 'listbox',
+			'aria-expanded': 'false',
+			'aria-controls': listId,
+		},
+	});
+	const selectedSwatch = trigger.createSpan({
+		cls: 'control-time-category-swatch',
+	});
+	selectedSwatch.style.setProperty(
+		'--control-time-category-color',
+		selected.color
+	);
+	const selectedName = trigger.createSpan({
+		cls: 'control-time-category-selected-name',
+		text: selected.name,
+	});
+	const chevron = trigger.createSpan({
+		cls: 'control-time-category-chevron',
+	});
+	setIcon(chevron, 'chevron-down');
+
+	const list = picker.createDiv({
+		cls: 'control-time-category-options',
+		attr: {
+			id: listId,
+			role: 'listbox',
+			'aria-label': 'Categories',
+		},
+	});
+	list.hidden = true;
+	const options: HTMLButtonElement[] = [];
+	const setExpanded = (expanded: boolean, focusSelected = false): void => {
+		list.hidden = !expanded;
+		trigger.setAttribute('aria-expanded', String(expanded));
+		if (expanded && focusSelected) {
+			const selectedIndex = categories.findIndex(
+				(category) => category.name === valueInput.value
+			);
+			options[selectedIndex]?.focus();
+		}
+	};
+	const selectCategory = (category: TimeEntryCategoryOption): void => {
+		valueInput.value = category.name;
+		selectedName.setText(category.name);
+		selectedSwatch.style.setProperty(
+			'--control-time-category-color',
+			category.color
+		);
+		for (let index = 0; index < options.length; index += 1) {
+			options[index]?.setAttribute(
+				'aria-selected',
+				String(categories[index]?.name === category.name)
+			);
+		}
+		setExpanded(false);
+		trigger.focus();
+	};
+
+	for (let index = 0; index < categories.length; index += 1) {
+		const category = categories[index];
+		if (!category) {
+			continue;
+		}
+		const option = list.createEl('button', {
+			cls: 'control-time-category-option',
+			attr: {
+				type: 'button',
+				role: 'option',
+				'aria-selected': String(category.name === selected.name),
+			},
+		});
+		options.push(option);
+		const swatch = option.createSpan({
+			cls: 'control-time-category-swatch',
+		});
+		swatch.style.setProperty(
+			'--control-time-category-color',
+			category.color
+		);
+		option.createSpan({ text: category.name });
+		option.addEventListener('click', () => selectCategory(category));
+		option.addEventListener('keydown', (event: KeyboardEvent) => {
+			const currentIndex = options.indexOf(option);
+			let nextIndex: number | undefined;
+			if (event.key === 'ArrowDown') {
+				nextIndex = (currentIndex + 1) % options.length;
+			} else if (event.key === 'ArrowUp') {
+				nextIndex =
+					(currentIndex - 1 + options.length) % options.length;
+			} else if (event.key === 'Home') {
+				nextIndex = 0;
+			} else if (event.key === 'End') {
+				nextIndex = options.length - 1;
+			} else if (event.key === 'Escape') {
+				setExpanded(false);
+				trigger.focus();
+			}
+			if (nextIndex !== undefined) {
+				event.preventDefault();
+				options[nextIndex]?.focus();
+			}
+		});
+	}
+
+	trigger.addEventListener('click', () => {
+		setExpanded(list.hidden, list.hidden);
+	});
+	trigger.addEventListener('keydown', (event: KeyboardEvent) => {
+		if (
+			event.key === 'ArrowDown' ||
+			event.key === 'ArrowUp' ||
+			event.key === 'Enter' ||
+			event.key === ' '
+		) {
+			event.preventDefault();
+			setExpanded(true, true);
+		} else if (event.key === 'Escape') {
+			setExpanded(false);
+		}
+	});
+	container.addEventListener('click', (event) => {
+		if (event.target instanceof Node && !picker.contains(event.target)) {
+			setExpanded(false);
+		}
+	});
+	return valueInput;
+}
+
+export class ConfirmDeleteTimeEntryModal extends Modal {
+	constructor(
+		app: App,
+		private readonly entry: TimeEntry,
+		private readonly onConfirm: (id: string) => Promise<void>
+	) {
+		super(app);
+	}
+
+	onOpen(): void {
+		this.modalEl.addClass('control-time-modal');
+		this.contentEl.empty();
+		this.contentEl.createEl('h2', { text: 'Delete time entry?' });
+		this.contentEl.createEl('p', {
+			text: `Delete "${this.entry.name}"? This cannot be undone.`,
+		});
+		const actions = this.contentEl.createDiv({
+			cls: 'control-time-form-actions',
+		});
+		const cancelButton = actions.createEl('button', { text: 'Cancel' });
+		cancelButton.addEventListener('click', () => this.close());
+		const deleteButton = actions.createEl('button', {
+			text: 'Delete',
+			cls: 'mod-warning',
+		});
+		deleteButton.addEventListener('click', () => {
+			void this.confirmDelete(deleteButton, actions);
+		});
+	}
+
+	onClose(): void {
+		this.contentEl.empty();
+	}
+
+	private async confirmDelete(
+		button: HTMLButtonElement,
+		container: HTMLElement
+	): Promise<void> {
+		button.disabled = true;
+		try {
+			await this.onConfirm(this.entry.id);
+			this.close();
+		} catch (error) {
+			button.disabled = false;
+			container.createDiv({
+				cls: 'control-time-form-error',
+				text: error instanceof Error ? error.message : String(error),
+			});
+		}
+	}
+}
+
+function formatTimeInput(timestamp: string, timeZone: string): string {
+	const parts = new Intl.DateTimeFormat('en-GB', {
+		hour: '2-digit',
+		minute: '2-digit',
+		hourCycle: 'h23',
+		timeZone,
+	}).formatToParts(new Date(timestamp));
+	const hour = parts.find((part) => part.type === 'hour')?.value;
+	const minute = parts.find((part) => part.type === 'minute')?.value;
+	if (!hour || !minute) {
+		throw new Error('Unable to format the entry time.');
+	}
+	return `${hour}:${minute}`;
+}
+
+export function wallTimeToUtc(
+	date: string,
+	time: string,
+	timeZone: string
+): string {
+	if (!/^\d{2}:\d{2}$/.test(time)) {
+		throw new Error('Enter a valid start and end time.');
+	}
+	const [year, month, day] = date.split('-').map(Number);
+	const [hour, minute] = time.split(':').map(Number);
+	if (
+		!year ||
+		!month ||
+		!day ||
+		hour === undefined ||
+		minute === undefined ||
+		hour > 23 ||
+		minute > 59
+	) {
+		throw new Error('Enter a valid start and end time.');
+	}
+	const targetUtc = Date.UTC(year, month - 1, day, hour, minute);
+	let candidate = targetUtc;
+	for (let attempt = 0; attempt < 4; attempt += 1) {
+		const parts = new Intl.DateTimeFormat('en-GB', {
+			year: 'numeric',
+			month: '2-digit',
+			day: '2-digit',
+			hour: '2-digit',
+			minute: '2-digit',
+			hourCycle: 'h23',
+			timeZone,
+		}).formatToParts(candidate);
+		const values = Object.fromEntries(
+			parts.map(({ type, value }) => [type, Number(value)])
+		);
+		const yearValue = values.year;
+		const monthValue = values.month;
+		const dayValue = values.day;
+		const hourValue = values.hour;
+		const minuteValue = values.minute;
+		if (
+			yearValue === undefined ||
+			monthValue === undefined ||
+			dayValue === undefined ||
+			hourValue === undefined ||
+			minuteValue === undefined
+		) {
+			throw new Error('Unable to resolve the local time.');
+		}
+		const representedUtc = Date.UTC(
+			yearValue,
+			monthValue - 1,
+			dayValue,
+			hourValue,
+			minuteValue
+		);
+		const adjustment = targetUtc - representedUtc;
+		if (adjustment === 0) {
+			return new Date(candidate).toISOString();
+		}
+		candidate += adjustment;
+	}
+	throw new Error(
+		'That local time does not exist in the selected time zone.'
+	);
+}
