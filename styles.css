@@ -83,6 +83,7 @@ If your plugin does not need CSS, delete this file.
 
 .control-time-view {
 	--control-time-space: var(--size-4-3);
+	--control-time-current-time-color: #e5484d;
 	display: flex;
 	flex-direction: column;
 	min-height: 100%;
@@ -117,8 +118,7 @@ If your plugin does not need CSS, delete this file.
 	gap: var(--size-2-1);
 }
 
-.control-time-icon-button,
-.control-time-day-add {
+.control-time-icon-button {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -128,7 +128,6 @@ If your plugin does not need CSS, delete this file.
 }
 
 .control-time-icon-button:focus-visible,
-.control-time-day-add:focus-visible,
 .control-time-day-title:focus-visible {
 	outline: 2px solid var(--interactive-accent);
 	outline-offset: 2px;
@@ -150,15 +149,6 @@ If your plugin does not need CSS, delete this file.
 .control-time-mode-control button.is-active {
 	color: var(--text-on-accent);
 	background: var(--interactive-accent);
-}
-
-.control-time-add-button {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	gap: var(--size-4-1);
-	min-height: 44px;
-	margin-inline-start: auto;
 }
 
 .control-time-date-heading {
@@ -183,7 +173,7 @@ If your plugin does not need CSS, delete this file.
 
 .control-time-schedule {
 	display: grid;
-	grid-template-columns: 56px repeat(
+	grid-template-columns: 72px repeat(
 			var(--control-time-day-count),
 			minmax(150px, 1fr)
 		);
@@ -204,7 +194,7 @@ If your plugin does not need CSS, delete this file.
 	top: 0;
 	z-index: 2;
 	box-sizing: border-box;
-	height: 48px;
+	height: 56px;
 	background: var(--background-secondary);
 	border-bottom: 1px solid var(--background-modifier-border);
 }
@@ -212,6 +202,16 @@ If your plugin does not need CSS, delete this file.
 .control-time-time-rail-header {
 	z-index: 4;
 	left: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.control-time-time-zone {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	font-weight: var(--font-semibold);
+	white-space: nowrap;
 }
 
 .control-time-hour-label {
@@ -232,15 +232,56 @@ If your plugin does not need CSS, delete this file.
 }
 
 .control-time-day-header {
-	justify-content: space-between;
-	padding-inline: var(--size-2-2);
+	align-items: stretch;
+	padding-inline: var(--size-2-1);
 }
 
 .control-time-day-title {
-	padding: var(--size-2-2) 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: var(--size-2-1);
+	width: 100%;
+	height: 100%;
+	min-width: 0;
+	min-height: 0;
+	box-sizing: border-box;
+	padding: 0 var(--size-2-2);
 	border: 0;
 	background: transparent;
+	border-radius: var(--radius-s);
+	color: var(--text-normal);
+	text-align: left;
+}
+
+.control-time-day-title:hover {
+	background: var(--background-modifier-hover);
+}
+
+.control-time-day-header.is-today .control-time-day-title {
+	color: var(--control-time-current-time-color);
+	background: var(--background-modifier-hover);
+}
+
+.control-time-day-header.is-today {
+	border-bottom: 2px solid var(--control-time-current-time-color);
+}
+
+.control-time-day-weekday {
+	font-size: var(--font-ui-medium);
 	font-weight: var(--font-semibold);
+}
+
+.control-time-day-date {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	font-weight: var(--font-normal);
+	font-variant-numeric: tabular-nums;
+}
+
+.control-time-day-header.is-today .control-time-day-date {
+	color: var(--control-time-current-time-color);
 }
 
 .control-time-day-track {
@@ -253,6 +294,37 @@ If your plugin does not need CSS, delete this file.
 		var(--background-modifier-border) 59px,
 		var(--background-modifier-border) 60px
 	);
+}
+
+.control-time-current-time {
+	display: none;
+	position: absolute;
+	z-index: 7;
+	top: var(--control-time-current-time-top);
+	left: 0;
+	right: 0;
+	border-top: 2px solid var(--control-time-current-time-color);
+	pointer-events: none;
+}
+
+.control-time-current-time.is-visible {
+	display: block;
+}
+
+.control-time-current-time-label {
+	position: absolute;
+	top: 0;
+	left: 0;
+	padding: 2px 6px;
+	border-radius: 0 0 var(--radius-s) 0;
+	background: var(--control-time-current-time-color);
+	box-shadow: 0 1px 4px rgb(0 0 0 / 22%);
+	color: #fff;
+	font-size: var(--font-ui-smaller);
+	font-variant-numeric: tabular-nums;
+	font-weight: var(--font-semibold);
+	line-height: 1.2;
+	transform: translateY(-100%);
 }
 
 .control-time-entry {
@@ -561,10 +633,6 @@ If your plugin does not need CSS, delete this file.
 
 	.control-time-toolbar {
 		gap: var(--size-4-1);
-	}
-
-	.control-time-add-button {
-		margin-inline-start: 0;
 	}
 
 	.control-time-schedule {

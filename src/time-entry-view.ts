@@ -1,4 +1,4 @@
-import { ItemView, Notice, setIcon, WorkspaceLeaf } from 'obsidian';
+import { ItemView, Notice, Platform, setIcon, WorkspaceLeaf } from 'obsidian';
 import type ControlTimePlugin from './main';
 import { TimeEntry } from './time-entry';
 import {
@@ -39,12 +39,13 @@ type DragMode = 'move' | 'resize-start' | 'resize-end';
 
 export class TimeEntryView extends ItemView {
 	private selectedDate = getLocalDate();
-	private mode: ViewMode = 'day';
+	private mode: ViewMode = Platform.isMobile ? 'day' : 'week';
 	private longPressTimer?: number;
 	private quickAddPreview?: HTMLElement;
 	private toolbarEl?: HTMLElement;
 	private headingEl?: HTMLElement;
 	private entriesEl?: HTMLElement;
+	private currentTimeInterval?: number;
 
 	constructor(
 		leaf: WorkspaceLeaf,
@@ -78,11 +79,19 @@ export class TimeEntryView extends ItemView {
 			cls: 'control-time-entry-content',
 		});
 		await this.refresh();
+		this.currentTimeInterval = window.setInterval(
+			() => this.updateCurrentTimeIndicator(),
+			60_000
+		);
 	}
 
 	async onClose(): Promise<void> {
 		this.clearLongPressTimer();
 		this.clearQuickAddPreview();
+		if (this.currentTimeInterval !== undefined) {
+			window.clearInterval(this.currentTimeInterval);
+			this.currentTimeInterval = undefined;
+		}
 		this.contentEl.empty();
 	}
 
@@ -110,6 +119,8 @@ export class TimeEntryView extends ItemView {
 				this.renderSchedule(this.entriesEl, [
 					{ date: this.selectedDate, entries },
 				]);
+				this.updateCurrentTimeIndicator();
+				this.scrollToCurrentTime();
 				return;
 			}
 
@@ -134,6 +145,8 @@ export class TimeEntryView extends ItemView {
 				}))
 			);
 			this.renderSchedule(this.entriesEl, entriesByDate);
+			this.updateCurrentTimeIndicator();
+			this.scrollToCurrentTime();
 		} catch (error) {
 			const message =
 				error instanceof Error ? error.message : String(error);
@@ -142,6 +155,59 @@ export class TimeEntryView extends ItemView {
 				text: `Could not load time entries: ${message}`,
 			});
 		}
+	}
+
+	private updateCurrentTimeIndicator(): void {
+		if (!this.entriesEl) {
+			return;
+		}
+		const now = new Date();
+		const today = getLocalDate();
+		const minute = now.getHours() * MINUTES_PER_HOUR + now.getMinutes();
+		for (const indicator of Array.from(
+			this.entriesEl.querySelectorAll<HTMLElement>(
+				'.control-time-current-time'
+			)
+		)) {
+			const isToday =
+				indicator.parentElement?.parentElement?.dataset.date === today;
+			indicator.toggleClass('is-visible', isToday);
+			if (!isToday) {
+				continue;
+			}
+			indicator.style.setProperty(
+				'--control-time-current-time-top',
+				`${minute}px`
+			);
+			indicator
+				.querySelector('.control-time-current-time-label')
+				?.setText(formatCurrentTime(now));
+		}
+	}
+
+	private scrollToCurrentTime(): void {
+		if (!this.entriesEl) {
+			return;
+		}
+		const today = getLocalDate();
+		const todayColumn = Array.from(
+			this.entriesEl.querySelectorAll<HTMLElement>('.control-time-day')
+		).find((column) => column.dataset.date === today);
+		const scroll = this.entriesEl.querySelector<HTMLElement>(
+			'.control-time-schedule-scroll'
+		);
+		const track = todayColumn?.querySelector<HTMLElement>(
+			'.control-time-day-track'
+		);
+		if (!scroll || !track) {
+			return;
+		}
+		const now = new Date();
+		const minute = now.getHours() * MINUTES_PER_HOUR + now.getMinutes();
+		scroll.scrollTop = Math.max(
+			0,
+			track.offsetTop + minute - scroll.clientHeight / 2
+		);
 	}
 
 	private renderToolbar(): void {
@@ -198,15 +264,6 @@ export class TimeEntryView extends ItemView {
 				void this.refresh();
 			});
 		}
-		const addButton = this.toolbarEl.createEl('button', {
-			cls: 'control-time-add-button mod-cta',
-			attr: { type: 'button' },
-		});
-		setIcon(addButton, 'plus');
-		addButton.createSpan({ text: 'New entry' });
-		addButton.addEventListener('click', () =>
-			this.openNewEntry(this.selectedDate)
-		);
 	}
 
 	private renderSchedule(container: HTMLElement, days: ScheduleDay[]): void {
@@ -219,7 +276,14 @@ export class TimeEntryView extends ItemView {
 			String(days.length)
 		);
 		const timeRail = schedule.createDiv({ cls: 'control-time-time-rail' });
-		timeRail.createDiv({ cls: 'control-time-time-rail-header' });
+		timeRail
+			.createDiv({
+				cls: 'control-time-time-rail-header',
+			})
+			.createSpan({
+				cls: 'control-time-time-zone',
+				text: formatTimeZone(new Date()),
+			});
 		for (let hour = 0; hour < 24; hour += 1) {
 			timeRail.createDiv({
 				cls: 'control-time-hour-label',
@@ -234,35 +298,46 @@ export class TimeEntryView extends ItemView {
 			const column = schedule.createDiv({ cls: 'control-time-day' });
 			column.dataset.date = day.date;
 			const header = column.createDiv({ cls: 'control-time-day-header' });
+			const isToday = day.date === getLocalDate();
+			header.toggleClass('is-today', isToday);
 			const dayTitle = header.createEl('button', {
 				cls: 'control-time-day-title',
+				attr: {
+					type: 'button',
+					'aria-label': formatDate(day.date, {
+						weekday: 'long',
+						month: 'long',
+						day: 'numeric',
+						year: 'numeric',
+					}),
+				},
+			});
+			dayTitle.createSpan({
+				cls: 'control-time-day-weekday',
 				text: formatDate(day.date, {
 					weekday: 'short',
-					month: 'short',
-					day: 'numeric',
 				}),
-				attr: { type: 'button' },
+			});
+			dayTitle.createSpan({
+				cls: 'control-time-day-date',
+				text: `${formatDate(day.date, {
+					day: 'numeric',
+				})} ${formatDate(day.date, { month: 'short' })}`,
 			});
 			dayTitle.addEventListener('click', () => {
 				this.selectedDate = day.date;
 				this.mode = 'day';
 				void this.refresh();
 			});
-			const addButton = header.createEl('button', {
-				cls: 'control-time-day-add',
-				attr: {
-					type: 'button',
-					'aria-label': `Add entry for ${day.date}`,
-				},
-			});
-			addButton.setAttribute('title', 'Add entry');
-			setIcon(addButton, 'plus');
-			addButton.addEventListener('click', () =>
-				this.openNewEntry(day.date)
-			);
 			const track = column.createDiv({
 				cls: 'control-time-day-track',
 			});
+			track
+				.createDiv({
+					cls: 'control-time-current-time',
+					attr: { 'aria-hidden': 'true' },
+				})
+				.createSpan({ cls: 'control-time-current-time-label' });
 			for (const entry of day.entries) {
 				entriesByKey.set(`${day.date}\0${entry.id}`, {
 					date: day.date,
@@ -1106,12 +1181,22 @@ function getWeekStart(date: string): string {
 }
 
 function formatHour(hour: number): string {
+	return `${hour % 12 || 12} ${hour < 12 ? 'AM' : 'PM'}`;
+}
+
+function formatTimeZone(date: Date): string {
+	return (
+		new Intl.DateTimeFormat(undefined, { timeZoneName: 'short' })
+			.formatToParts(date)
+			.find((part) => part.type === 'timeZoneName')?.value ?? 'Local'
+	);
+}
+
+function formatCurrentTime(date: Date): string {
 	return new Intl.DateTimeFormat(undefined, {
 		hour: '2-digit',
 		minute: '2-digit',
-		hourCycle: 'h23',
-		timeZone: 'UTC',
-	}).format(new Date(Date.UTC(2020, 0, 1, hour)));
+	}).format(date);
 }
 
 function layoutEntries(entries: TimeEntry[]): PositionedEntry[] {
