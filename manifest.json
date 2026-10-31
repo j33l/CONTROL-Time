@@ -1,11 +1,11 @@
 {
-	"id": "sample-plugin",
-	"name": "Sample Plugin",
-	"version": "1.0.0",
+	"id": "CONTROL-Time",
+	"name": "CONTROL Time",
+	"version": "0.1.0",
 	"minAppVersion": "1.0.0",
-	"description": "Demonstrates some of the capabilities of the Obsidian API.",
-	"author": "Obsidian",
-	"authorUrl": "https://obsidian.md",
-	"fundingUrl": "https://obsidian.md/pricing",
+	"description": "Time Management and Analysis Plugin for Obsidian",
+	"author": "j33l",
+	"authorUrl": "https://github.com/j33l/CONTROL-Time",
+	"fundingUrl": "",
 	"isDesktopOnly": false
 }
