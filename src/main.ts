@@ -26,6 +26,11 @@ export default class ControlTimePlugin extends Plugin {
 			TIME_ENTRY_VIEW_TYPE,
 			(leaf) => new TimeEntryView(leaf, this)
 		);
+		this.addRibbonIcon(
+			'calendar-days',
+			'CONTROL Time -- calendar view',
+			() => this.activateTimeEntryView()
+		);
 		this.addCommand({
 			id: 'open-calendar-view',
 			name: 'Open Calendar View',

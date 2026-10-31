@@ -63,7 +63,7 @@ export class TimeEntryView extends ItemView {
 	}
 
 	getIcon(): string {
-		return 'clock-3';
+		return 'calendar-days';
 	}
 
 	async onOpen(): Promise<void> {
