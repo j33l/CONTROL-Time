@@ -336,7 +336,7 @@ If your plugin does not need CSS, delete this file.
 	min-width: 0;
 	padding: 3px 4px;
 	border-radius: var(--radius-s);
-	border-inline-start: 3px solid var(--control-time-category-color);
+	border-inline-start: 4px solid var(--control-time-category-color);
 	background: var(--background-secondary);
 	cursor: grab;
 	overflow: hidden;
