@@ -689,6 +689,263 @@ If your plugin does not need CSS, delete this file.
 	min-height: 44px;
 }
 
+.control-time-analysis-view {
+	--control-time-analysis-gap: var(--size-4-4);
+	min-height: 100%;
+}
+
+.control-time-analysis-header {
+	position: sticky;
+	top: 0;
+	z-index: 5;
+	padding: var(--size-4-3) 0;
+	border-bottom: 1px solid var(--background-modifier-border);
+	background: var(--background-primary);
+}
+
+.control-time-analysis-toolbar,
+.control-time-analysis-navigation,
+.control-time-analysis-dates {
+	display: flex;
+	align-items: center;
+}
+
+.control-time-analysis-toolbar {
+	flex-wrap: wrap;
+	gap: var(--size-4-2);
+}
+
+.control-time-analysis-navigation,
+.control-time-analysis-dates {
+	gap: var(--size-2-2);
+}
+
+.control-time-analysis-navigation button,
+.control-time-analysis-dates select,
+.control-time-analysis-dates input {
+	min-height: 40px;
+}
+
+.control-time-analysis-icon-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	min-width: 44px;
+	padding: 0;
+}
+
+.control-time-analysis-icon-button:focus-visible,
+.control-time-analysis-dates :focus-visible {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: 2px;
+}
+
+.control-time-analysis-heading {
+	margin: var(--size-4-3) 0 0;
+	font-size: var(--font-ui-large);
+}
+
+.control-time-analysis-content {
+	padding-block: var(--size-4-3) var(--size-4-6);
+}
+
+.control-time-analysis-summary {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	border: 1px solid var(--background-modifier-border);
+	background: var(--background-secondary);
+}
+
+.control-time-analysis-metric {
+	min-width: 0;
+	padding: var(--size-4-4);
+	border-inline-end: 1px solid var(--background-modifier-border);
+	text-align: center;
+}
+
+.control-time-analysis-metric:last-child {
+	border-inline-end: 0;
+}
+
+.control-time-analysis-metric-label {
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+
+.control-time-analysis-metric-value {
+	margin-top: var(--size-2-2);
+	font-size: var(--font-ui-large);
+	font-variant-numeric: tabular-nums;
+	font-weight: var(--font-semibold);
+	overflow-wrap: anywhere;
+}
+
+.control-time-analysis-section {
+	padding-block: var(--size-4-4);
+	border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.control-time-analysis-section h3 {
+	margin: 0 0 var(--size-4-3);
+	font-size: var(--font-ui-medium);
+}
+
+.control-time-analysis-chart-scroll {
+	max-width: 100%;
+	overflow-x: auto;
+	overscroll-behavior-inline: contain;
+}
+
+.control-time-analysis-daily-chart {
+	display: flex;
+	align-items: flex-end;
+	gap: var(--size-4-2);
+	min-width: max-content;
+	min-height: 260px;
+	padding: var(--size-4-2) var(--size-2-2) 0;
+}
+
+.control-time-analysis-day {
+	display: grid;
+	grid-template-rows: 24px 190px 36px;
+	flex: 1 0 72px;
+	width: 72px;
+	text-align: center;
+}
+
+.control-time-analysis-day-total,
+.control-time-analysis-day-label {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	font-variant-numeric: tabular-nums;
+}
+
+.control-time-analysis-day-total {
+	align-self: end;
+	padding-bottom: var(--size-2-1);
+}
+
+.control-time-analysis-day-label {
+	padding-top: var(--size-2-2);
+}
+
+.control-time-analysis-stack {
+	display: flex;
+	flex-direction: column-reverse;
+	align-self: end;
+	width: min(100%, 54px);
+	height: 190px;
+	margin-inline: auto;
+	border-top: 1px solid var(--background-modifier-border);
+	background-image: repeating-linear-gradient(
+		to bottom,
+		transparent 0,
+		transparent 46px,
+		var(--background-modifier-border) 47px,
+		transparent 48px
+	);
+}
+
+.control-time-analysis-segment {
+	flex: 0 0 auto;
+	min-height: 1px;
+	border-top: 1px solid var(--background-primary);
+}
+
+.control-time-analysis-category-body {
+	display: grid;
+	grid-template-columns: minmax(180px, 0.8fr) minmax(0, 1.8fr);
+	align-items: center;
+	gap: var(--size-4-6);
+}
+
+.control-time-analysis-donut {
+	display: grid;
+	place-items: center;
+	width: min(100%, 260px);
+	aspect-ratio: 1;
+	margin-inline: auto;
+	border-radius: 50%;
+}
+
+.control-time-analysis-donut-hole {
+	display: grid;
+	place-items: center;
+	width: 62%;
+	aspect-ratio: 1;
+	border-radius: 50%;
+	background: var(--background-primary);
+}
+
+.control-time-analysis-donut-total {
+	max-width: 100%;
+	padding: var(--size-2-1);
+	font-size: var(--font-ui-medium);
+	font-variant-numeric: tabular-nums;
+	font-weight: var(--font-semibold);
+	text-align: center;
+	overflow-wrap: anywhere;
+}
+
+.control-time-analysis-legend {
+	display: grid;
+	gap: var(--size-2-2);
+}
+
+.control-time-analysis-category-row {
+	display: grid;
+	grid-template-columns: minmax(100px, 1fr) 76px minmax(80px, 1.2fr) 52px;
+	align-items: center;
+	gap: var(--size-4-2);
+	min-height: 32px;
+}
+
+.control-time-analysis-category-name {
+	display: flex;
+	align-items: center;
+	gap: var(--size-2-2);
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.control-time-analysis-swatch {
+	flex: 0 0 12px;
+	width: 12px;
+	height: 12px;
+	border-radius: 2px;
+}
+
+.control-time-analysis-category-duration,
+.control-time-analysis-category-share {
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	font-variant-numeric: tabular-nums;
+	text-align: end;
+}
+
+.control-time-analysis-category-bar {
+	height: 20px;
+	background: var(--background-secondary);
+}
+
+.control-time-analysis-category-fill {
+	height: 100%;
+	min-width: 2px;
+}
+
+.control-time-analysis-empty,
+.control-time-analysis-error {
+	padding-block: var(--size-4-3);
+	color: var(--text-muted);
+}
+
+.control-time-analysis-error {
+	color: var(--text-error);
+}
+
 @media (max-width: 700px) {
 	.control-time-schedule-scroll {
 		max-height: 70vh;
@@ -704,6 +961,31 @@ If your plugin does not need CSS, delete this file.
 				minmax(156px, 1fr)
 			);
 	}
+
+	.control-time-analysis-dates {
+		flex-wrap: wrap;
+	}
+
+	.control-time-analysis-summary {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.control-time-analysis-metric:nth-child(2) {
+		border-inline-end: 0;
+	}
+
+	.control-time-analysis-metric:nth-child(-n + 2) {
+		border-bottom: 1px solid var(--background-modifier-border);
+	}
+
+	.control-time-analysis-category-body {
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--size-4-4);
+	}
+
+	.control-time-analysis-donut {
+		width: min(62vw, 220px);
+	}
 }
 
 @media (max-width: 420px) {
@@ -717,5 +999,25 @@ If your plugin does not need CSS, delete this file.
 
 	.control-time-date-heading {
 		font-size: var(--font-ui-medium);
+	}
+
+	.control-time-analysis-toolbar,
+	.control-time-analysis-dates {
+		align-items: stretch;
+	}
+
+	.control-time-analysis-dates select,
+	.control-time-analysis-dates input {
+		min-width: 0;
+		flex: 1 1 130px;
+	}
+
+	.control-time-analysis-category-row {
+		grid-template-columns: minmax(80px, 1fr) 68px minmax(48px, 0.8fr) 44px;
+		gap: var(--size-2-2);
+	}
+
+	.control-time-analysis-metric {
+		padding: var(--size-4-2);
 	}
 }

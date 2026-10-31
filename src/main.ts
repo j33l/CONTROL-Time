@@ -8,6 +8,7 @@ import {
 	normalizeSettings,
 } from './settings';
 import { TimeEntryView, TIME_ENTRY_VIEW_TYPE } from './calendar-view';
+import { AnalysisView, ANALYSIS_VIEW_TYPE } from './analysis-view';
 
 export default class ControlTimePlugin extends Plugin {
 	timeEntries!: TimeEntryStore;
@@ -26,15 +27,29 @@ export default class ControlTimePlugin extends Plugin {
 			TIME_ENTRY_VIEW_TYPE,
 			(leaf) => new TimeEntryView(leaf, this)
 		);
+		this.registerView(
+			ANALYSIS_VIEW_TYPE,
+			(leaf) => new AnalysisView(leaf, this)
+		);
 		this.addRibbonIcon(
 			'calendar-days',
 			'CONTROL Time -- calendar view',
 			() => this.activateTimeEntryView()
 		);
+		this.addRibbonIcon(
+			'chart-no-axes-combined',
+			'CONTROL Time -- analysis view',
+			() => this.activateAnalysisView()
+		);
 		this.addCommand({
 			id: 'open-calendar-view',
 			name: 'Open Calendar View',
 			callback: () => this.activateTimeEntryView(),
+		});
+		this.addCommand({
+			id: 'open-analysis-view',
+			name: 'Open Analysis View',
+			callback: () => this.activateAnalysisView(),
 		});
 		this.addCommand({
 			id: 'open-todays-time-entries',
@@ -78,6 +93,23 @@ export default class ControlTimePlugin extends Plugin {
 			const message =
 				error instanceof Error ? error.message : String(error);
 			new Notice(`Could not open time entries: ${message}`);
+		}
+	}
+
+	async activateAnalysisView(): Promise<void> {
+		try {
+			const existingLeaf =
+				this.app.workspace.getLeavesOfType(ANALYSIS_VIEW_TYPE)[0];
+			const leaf = existingLeaf ?? this.app.workspace.getLeaf('tab');
+			await leaf.setViewState({
+				type: ANALYSIS_VIEW_TYPE,
+				active: true,
+			});
+			this.app.workspace.setActiveLeaf(leaf, { focus: true });
+		} catch (error) {
+			const message =
+				error instanceof Error ? error.message : String(error);
+			new Notice(`Could not open analysis: ${message}`);
 		}
 	}
 
