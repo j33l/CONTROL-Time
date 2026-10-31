@@ -280,6 +280,12 @@ If your plugin does not need CSS, delete this file.
 	font-variant-numeric: tabular-nums;
 }
 
+.control-time-day-total {
+	color: var(--text-faint);
+	font-size: var(--font-ui-smaller);
+	font-variant-numeric: tabular-nums;
+}
+
 .control-time-day-header.is-today .control-time-day-date {
 	color: var(--control-time-current-time-color);
 }

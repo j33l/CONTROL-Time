@@ -300,16 +300,17 @@ export class TimeEntryView extends ItemView {
 			const header = column.createDiv({ cls: 'control-time-day-header' });
 			const isToday = day.date === getLocalDate();
 			header.toggleClass('is-today', isToday);
+			const totalDuration = formatDuration(getTotalDuration(day.entries));
 			const dayTitle = header.createEl('button', {
 				cls: 'control-time-day-title',
 				attr: {
 					type: 'button',
-					'aria-label': formatDate(day.date, {
+					'aria-label': `${formatDate(day.date, {
 						weekday: 'long',
 						month: 'long',
 						day: 'numeric',
 						year: 'numeric',
-					}),
+					})}, total ${totalDuration}`,
 				},
 			});
 			dayTitle.createSpan({
@@ -323,6 +324,10 @@ export class TimeEntryView extends ItemView {
 				text: `${formatDate(day.date, {
 					day: 'numeric',
 				})} ${formatDate(day.date, { month: 'short' })}`,
+			});
+			dayTitle.createSpan({
+				cls: 'control-time-day-total',
+				text: `${totalDuration}`,
 			});
 			dayTitle.addEventListener('click', () => {
 				this.selectedDate = day.date;
@@ -1297,6 +1302,17 @@ function formatDuration(durationMinutes: number): string {
 		return `${minutes}m`;
 	}
 	return minutes === 0 ? `${hours}h` : `${hours}h ${minutes}m`;
+}
+
+function getTotalDuration(entries: TimeEntry[]): number {
+	return entries.reduce(
+		(total, entry) =>
+			total +
+			Math.round(
+				(Date.parse(entry.endUtc) - Date.parse(entry.startUtc)) / 60000
+			),
+		0
+	);
 }
 
 function formatClockTime(minuteOfDay: number): string {
