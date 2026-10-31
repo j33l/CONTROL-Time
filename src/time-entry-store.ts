@@ -9,16 +9,27 @@ import {
 export const DEFAULT_ENTRY_FOLDER = 'CONTROL Time';
 
 export class TimeEntryStore {
-	private readonly folderPath: string;
+	private folderPath: string;
 
 	constructor(
 		private readonly vault: Vault,
 		folderPath = DEFAULT_ENTRY_FOLDER,
 	) {
-		this.folderPath = normalizePath(folderPath);
-		if (!this.folderPath || this.folderPath.startsWith('/') || this.folderPath.split('/').includes('..')) {
-			throw new Error('The time-entry folder must be a path inside the vault.');
+		this.folderPath = normalizeEntryFolder(folderPath);
+	}
+
+	setFolderPath(folderPath: string): string {
+		const normalizedPath = normalizeEntryFolder(folderPath);
+		let currentPath = '';
+		for (const segment of normalizedPath.split('/')) {
+			currentPath = currentPath ? `${currentPath}/${segment}` : segment;
+			const existing = this.vault.getAbstractFileByPath(currentPath);
+			if (existing && !(existing instanceof TFolder)) {
+				throw new Error(`A file already exists at ${currentPath}.`);
+			}
 		}
+		this.folderPath = normalizedPath;
+		return normalizedPath;
 	}
 
 	async readDay(date: string): Promise<TimeEntry[]> {
@@ -74,4 +85,12 @@ export class TimeEntryStore {
 			await this.vault.createFolder(currentPath);
 		}
 	}
+}
+
+export function normalizeEntryFolder(folderPath: string): string {
+	const normalizedPath = normalizePath(folderPath.trim());
+	if (!normalizedPath || normalizedPath.startsWith('/') || normalizedPath.split('/').includes('..')) {
+		throw new Error('The time-entry folder must be a path inside the vault.');
+	}
+	return normalizedPath;
 }

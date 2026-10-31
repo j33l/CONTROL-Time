@@ -1,11 +1,16 @@
 import { Notice, Plugin } from 'obsidian';
 import { TimeEntryStore } from './time-entry-store';
+import { ControlTimeSettingTab } from './settings-tab';
+import { ControlTimeSettings, DEFAULT_SETTINGS, getDefaultCategory, normalizeSettings } from './settings';
 
 export default class ControlTimePlugin extends Plugin {
 	timeEntries!: TimeEntryStore;
+	settings!: ControlTimeSettings;
 
-	onload(): void {
-		this.timeEntries = new TimeEntryStore(this.app.vault);
+	async onload(): Promise<void> {
+		this.settings = normalizeSettings(await this.loadData() ?? DEFAULT_SETTINGS);
+		this.timeEntries = new TimeEntryStore(this.app.vault, this.settings.entryFolder);
+		this.addSettingTab(new ControlTimeSettingTab(this));
 		this.addCommand({
 			id: 'open-todays-time-entries',
 			name: "Open today's time entries",
@@ -26,6 +31,18 @@ export default class ControlTimePlugin extends Plugin {
 				}
 			},
 		});
+	}
+
+	setEntryFolder(path: string): string {
+		return this.timeEntries.setFolderPath(path);
+	}
+
+	getDefaultCategory(): string {
+		return getDefaultCategory(this.settings);
+	}
+
+	async saveSettings(): Promise<void> {
+		await this.saveData(this.settings);
 	}
 }
 

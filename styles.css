@@ -6,3 +6,77 @@ available in the app when your plugin is enabled.
 If your plugin does not need CSS, delete this file.
 
 */
+
+.control-time-category-row {
+	align-items: center;
+	padding: 0.65rem 0.5rem;
+	border-top: 0;
+	border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.control-time-settings-title {
+	margin-bottom: 1.5rem;
+	color: var(--text-normal);
+	font-size: var(--font-ui-larger);
+	font-weight: var(--font-semibold);
+	text-align: center;
+}
+
+.control-time-category-list {
+	max-height: min(28rem, 55vh);
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	padding-inline: 0.75rem;
+	scrollbar-gutter: stable;
+}
+
+.control-time-category-row .setting-item-info {
+	flex: 0 0 auto;
+	margin-inline-end: 0.75rem;
+}
+
+.control-time-category-row:last-child {
+	border-bottom: 0;
+}
+
+.control-time-category-row:hover {
+	background-color: var(--background-modifier-hover);
+}
+
+.control-time-category-row .setting-item-name {
+	color: var(--text-muted);
+	font-variant-numeric: tabular-nums;
+}
+
+.control-time-category-row .setting-item-control {
+	flex: 1 1 auto;
+	flex-wrap: wrap;
+	justify-content: flex-start;
+	gap: 0.75rem;
+}
+
+.control-time-category-row .setting-item-control input[type='text'] {
+	flex: 1 1 10rem;
+	width: auto;
+	max-width: 16rem;
+}
+
+.control-time-category-row .setting-item-control input[type='color'] {
+	width: 2rem;
+	height: 2rem;
+	padding: 2px;
+}
+
+.control-time-category-active {
+	margin-inline-start: auto;
+}
+
+.control-time-category-delete {
+	margin-inline-start: 0;
+}
+
+.control-time-category-delete:hover {
+	color: var(--text-error);
+}
