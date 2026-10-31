@@ -2,7 +2,7 @@
 	"id": "CONTROL-Time",
 	"name": "CONTROL Time",
 	"version": "0.1.0",
-	"minAppVersion": "1.0.0",
+	"minAppVersion": "1.4.0",
 	"description": "Time Management and Analysis Plugin for Obsidian",
 	"author": "j33l",
 	"authorUrl": "https://github.com/j33l/CONTROL-Time",
