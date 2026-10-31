@@ -386,6 +386,27 @@ If your plugin does not need CSS, delete this file.
 	opacity: 1;
 }
 
+@media (pointer: coarse) {
+	.control-time-entry-resize-handle {
+		height: 22px;
+	}
+
+	.control-time-entry-resize-handle.is-start {
+		top: -7px;
+	}
+
+	.control-time-entry-resize-handle.is-end {
+		bottom: -7px;
+	}
+
+	.control-time-entry-resize-handle::after {
+		top: 10px;
+		width: 32px;
+		height: 3px;
+		opacity: 1;
+	}
+}
+
 .control-time-quick-add-preview {
 	position: absolute;
 	z-index: 8;

@@ -376,6 +376,7 @@ export class TimeEntryView extends ItemView {
 					minute: number;
 					startX: number;
 					startY: number;
+					triggered: boolean;
 					timer: number;
 			  }
 			| undefined;
@@ -507,7 +508,7 @@ export class TimeEntryView extends ItemView {
 			if (cancelled) {
 				return;
 			}
-			if (!drag.started && drag.mode === 'move') {
+			if (!drag.started) {
 				this.openEntryEditor(drag.date, drag.entry);
 				return;
 			}
@@ -573,13 +574,14 @@ export class TimeEntryView extends ItemView {
 					minute,
 					startX: event.clientX,
 					startY: event.clientY,
+					triggered: false,
 					timer: 0,
 				};
 				press.timer = window.setTimeout(() => {
 					if (pendingEmptyPress !== press) {
 						return;
 					}
-					pendingEmptyPress = undefined;
+					press.triggered = true;
 					this.longPressTimer = undefined;
 					this.showQuickAddPreview(
 						press.track,
@@ -610,10 +612,17 @@ export class TimeEntryView extends ItemView {
 				return;
 			}
 			const cardRect = card.getBoundingClientRect();
+			const edge =
+				event.pointerType === 'touch' && handle
+					? Math.abs(event.clientY - cardRect.top) <=
+					  Math.abs(event.clientY - cardRect.bottom)
+						? 'start'
+						: 'end'
+					: handle?.dataset.edge;
 			const mode: DragMode =
-				handle?.dataset.edge === 'start'
+				edge === 'start'
 					? 'resize-start'
-					: handle?.dataset.edge === 'end'
+					: edge === 'end'
 					? 'resize-end'
 					: 'move';
 			const originalStartMinute = getMinuteOfDay(
@@ -667,6 +676,7 @@ export class TimeEntryView extends ItemView {
 					) > 10
 				) {
 					clearPendingEmptyPress();
+					this.clearQuickAddPreview();
 				}
 				return;
 			}
@@ -702,7 +712,12 @@ export class TimeEntryView extends ItemView {
 				pendingEmptyPress &&
 				event.pointerId === pendingEmptyPress.pointerId
 			) {
+				const press = pendingEmptyPress;
 				clearPendingEmptyPress();
+				if (press.triggered) {
+					this.clearQuickAddPreview();
+					this.openNewEntry(press.date, press.minute);
+				}
 			}
 			if (activeDrag && event.pointerId === activeDrag.pointerId) {
 				if (activeDrag.started) {
@@ -717,6 +732,7 @@ export class TimeEntryView extends ItemView {
 				event.pointerId === pendingEmptyPress.pointerId
 			) {
 				clearPendingEmptyPress();
+				this.clearQuickAddPreview();
 			}
 			finishDrag(true);
 		});
