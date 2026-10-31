@@ -1106,7 +1106,7 @@ export class TimeEntryView extends ItemView {
 			date,
 			categories,
 			undefined,
-			(entry) => this.saveEntry(date, entry),
+			(targetDate, entry) => this.saveEntry(date, targetDate, entry),
 			undefined,
 			startTime,
 			endTime
@@ -1120,7 +1120,8 @@ export class TimeEntryView extends ItemView {
 			date,
 			categories,
 			entry,
-			(updatedEntry) => this.saveEntry(date, updatedEntry),
+			(targetDate, updatedEntry) =>
+				this.saveEntry(date, targetDate, updatedEntry),
 			(id) => this.deleteEntry(date, id)
 		).open();
 	}
@@ -1136,15 +1137,46 @@ export class TimeEntryView extends ItemView {
 			.map(({ name, color }) => ({ name, color }));
 	}
 
-	private async saveEntry(date: string, entry: TimeEntry): Promise<void> {
-		const entries = await this.plugin.timeEntries.readDay(date);
-		const existingIndex = entries.findIndex((item) => item.id === entry.id);
-		if (existingIndex < 0) {
-			entries.push(entry);
+	private async saveEntry(
+		sourceDate: string,
+		targetDate: string,
+		entry: TimeEntry
+	): Promise<void> {
+		if (sourceDate === targetDate) {
+			const entries = await this.plugin.timeEntries.readDay(sourceDate);
+			const existingIndex = entries.findIndex(
+				(item) => item.id === entry.id
+			);
+			if (existingIndex < 0) {
+				entries.push(entry);
+			} else {
+				entries[existingIndex] = entry;
+			}
+			await this.plugin.timeEntries.writeDay(sourceDate, entries);
 		} else {
-			entries[existingIndex] = entry;
+			const [sourceEntries, targetEntries] = await Promise.all([
+				this.plugin.timeEntries.readDay(sourceDate),
+				this.plugin.timeEntries.readDay(targetDate),
+			]);
+			if (targetEntries.some((item) => item.id === entry.id)) {
+				throw new Error('An entry with this ID already exists on that day.');
+			}
+			await this.plugin.timeEntries.writeDay(targetDate, [
+				...targetEntries,
+				entry,
+			]);
+			if (sourceEntries.some((item) => item.id === entry.id)) {
+				try {
+					await this.plugin.timeEntries.writeDay(
+						sourceDate,
+						sourceEntries.filter((item) => item.id !== entry.id)
+					);
+				} catch (error) {
+					await this.plugin.timeEntries.writeDay(targetDate, targetEntries);
+					throw error;
+				}
+			}
 		}
-		await this.plugin.timeEntries.writeDay(date, entries);
 		new Notice('Time entry saved.');
 		await this.refresh();
 	}

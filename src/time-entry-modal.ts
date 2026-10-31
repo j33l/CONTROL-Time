@@ -12,7 +12,7 @@ export class TimeEntryModal extends Modal {
 		private readonly date: string,
 		private readonly categories: TimeEntryCategoryOption[],
 		private readonly existingEntry: TimeEntry | undefined,
-		private readonly onSave: (entry: TimeEntry) => Promise<void>,
+		private readonly onSave: (date: string, entry: TimeEntry) => Promise<void>,
 		private readonly onDelete?: (id: string) => Promise<void>,
 		private readonly initialStartTime?: string,
 		private readonly initialEndTime?: string
@@ -35,7 +35,10 @@ export class TimeEntryModal extends Modal {
 		nameInput.required = true;
 		nameInput.value = this.existingEntry?.name ?? '';
 
-		const categoryField = form.createDiv({
+		const categoryDateFields = form.createDiv({
+			cls: 'control-time-category-date-fields',
+		});
+		const categoryField = categoryDateFields.createDiv({
 			cls: 'control-time-category-field',
 		});
 		categoryField.createSpan({
@@ -47,6 +50,8 @@ export class TimeEntryModal extends Modal {
 			this.categories,
 			this.existingEntry?.category ?? this.categories[0]?.name ?? ''
 		);
+		const dateInput = this.addTextField(categoryDateFields, 'Date', 'date');
+		dateInput.value = this.date;
 
 		const timeFields = form.createDiv({ cls: 'control-time-time-fields' });
 		const startInput = this.addTextField(timeFields, 'Start time', 'time');
@@ -106,12 +111,28 @@ export class TimeEntryModal extends Modal {
 		});
 		cancelButton.addEventListener('click', () => this.close());
 		if (this.existingEntry && this.onDelete) {
+			actions.addClass('control-time-form-actions-with-delete');
 			const deleteButton = actions.createEl('button', {
-				text: 'Delete',
-				attr: { type: 'button' },
+				cls: 'control-time-delete-button clickable-icon',
+				attr: {
+					type: 'button',
+					'aria-label': 'Delete time entry',
+					'title': 'Delete time entry',
+					'data-tooltip-position': 'top',
+				},
 			});
+			setIcon(deleteButton, 'trash-2');
 			deleteButton.addEventListener('click', () => {
 				void this.deleteEntry(deleteButton, errorMessage);
+			});
+		}
+		if (this.existingEntry) {
+			const duplicateButton = actions.createEl('button', {
+				text: 'Duplicate',
+				attr: { type: 'button' },
+			});
+			duplicateButton.addEventListener('click', () => {
+				void this.duplicateEntry(duplicateButton, errorMessage);
 			});
 		}
 		const saveButton = actions.createEl('button', {
@@ -124,6 +145,7 @@ export class TimeEntryModal extends Modal {
 			event.preventDefault();
 			void this.saveEntry(
 				nameInput,
+				dateInput,
 				categoryInput,
 				startInput,
 				endInput,
@@ -151,6 +173,7 @@ export class TimeEntryModal extends Modal {
 
 	private async saveEntry(
 		nameInput: HTMLInputElement,
+		dateInput: HTMLInputElement,
 		categoryInput: HTMLInputElement,
 		startInput: HTMLInputElement,
 		endInput: HTMLInputElement,
@@ -169,11 +192,11 @@ export class TimeEntryModal extends Modal {
 			Intl.DateTimeFormat().resolvedOptions().timeZone;
 		try {
 			const startUtc = wallTimeToUtc(
-				this.date,
+				dateInput.value,
 				startInput.value,
 				timeZone
 			);
-			const endUtc = wallTimeToUtc(this.date, endInput.value, timeZone);
+			const endUtc = wallTimeToUtc(dateInput.value, endInput.value, timeZone);
 			if (Date.parse(endUtc) <= Date.parse(startUtc)) {
 				throw new Error('End time must be later than start time.');
 			}
@@ -186,7 +209,7 @@ export class TimeEntryModal extends Modal {
 				timeZone,
 			};
 			saveButton.disabled = true;
-			await this.onSave(entry);
+			await this.onSave(dateInput.value, entry);
 			this.close();
 		} catch (error) {
 			errorMessage.setText(
@@ -194,6 +217,29 @@ export class TimeEntryModal extends Modal {
 			);
 		} finally {
 			saveButton.disabled = false;
+		}
+	}
+
+	private async duplicateEntry(
+		button: HTMLButtonElement,
+		errorMessage: HTMLElement
+	): Promise<void> {
+		if (!this.existingEntry) {
+			return;
+		}
+		button.disabled = true;
+		errorMessage.setText('');
+		try {
+			await this.onSave(this.date, {
+				...this.existingEntry,
+				id: window.crypto.randomUUID(),
+			});
+			this.close();
+		} catch (error) {
+			button.disabled = false;
+			errorMessage.setText(
+				error instanceof Error ? error.message : String(error)
+			);
 		}
 	}
 

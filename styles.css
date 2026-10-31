@@ -534,6 +534,13 @@ If your plugin does not need CSS, delete this file.
 	color: var(--text-muted);
 }
 
+.control-time-category-date-fields {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--size-4-3);
+	align-items: end;
+}
+
 .control-time-category-field {
 	display: grid;
 	gap: var(--size-2-2);
@@ -691,8 +698,39 @@ If your plugin does not need CSS, delete this file.
 	gap: var(--size-4-2);
 }
 
+.control-time-form-actions button:first-child {
+	margin-right: auto;
+}
+
+.control-time-form-actions-with-delete button:first-child {
+	margin-right: 0;
+}
+
+.control-time-form-actions-with-delete button:nth-child(2) {
+	margin-right: auto;
+}
+
 .control-time-form-actions button {
 	min-height: 44px;
+}
+
+.control-time-delete-button {
+	color: var(--text-error);
+	transition: color 120ms ease, background-color 120ms ease;
+}
+
+.control-time-delete-button:hover {
+	color: var(--text-error);
+	background: var(--background-modifier-hover);
+}
+
+.control-time-delete-button:active {
+	background: var(--background-modifier-active);
+}
+
+.control-time-delete-button:focus-visible {
+	outline: 2px solid var(--text-error);
+	outline-offset: 2px;
 }
 
 .control-time-analysis-view {
