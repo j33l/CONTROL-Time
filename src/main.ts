@@ -9,6 +9,7 @@ import {
 } from './settings';
 import { TimeEntryView, TIME_ENTRY_VIEW_TYPE } from './calendar-view';
 import { AnalysisView, ANALYSIS_VIEW_TYPE } from './analysis-view';
+import { ClockifyImportModal } from './clockify-import-modal';
 
 export default class ControlTimePlugin extends Plugin {
 	timeEntries!: TimeEntryStore;
@@ -50,6 +51,11 @@ export default class ControlTimePlugin extends Plugin {
 			id: 'open-analysis-view',
 			name: 'Open Analysis View',
 			callback: () => this.activateAnalysisView(),
+		});
+		this.addCommand({
+			id: 'import-clockify-entries',
+			name: 'Import Clockify time entries CSV Export',
+			callback: () => this.openClockifyImport(),
 		});
 		this.addCommand({
 			id: 'open-todays-time-entries',
@@ -110,6 +116,49 @@ export default class ControlTimePlugin extends Plugin {
 			const message =
 				error instanceof Error ? error.message : String(error);
 			new Notice(`Could not open analysis: ${message}`);
+		}
+	}
+
+	openClockifyImport(): void {
+		new ClockifyImportModal(
+			this.app,
+			this.timeEntries,
+			this.settings.categories,
+			this.getDefaultCategory(),
+			(names) => this.ensureImportCategories(names)
+		).open();
+	}
+
+	private async ensureImportCategories(names: string[]): Promise<void> {
+		const categories = this.settings.categories;
+		const existingNames = new Set(
+			categories.map((category) => category.name.toLocaleLowerCase())
+		);
+		const newNames = names.filter((name) => {
+			const normalizedName = name.trim().toLocaleLowerCase();
+			if (!normalizedName || existingNames.has(normalizedName)) {
+				return false;
+			}
+			existingNames.add(normalizedName);
+			return true;
+		});
+		if (newNames.length === 0) {
+			return;
+		}
+		const originalLength = categories.length;
+		for (const name of newNames) {
+			categories.push({
+				name: name.trim(),
+				color: '#4c9f8b',
+				active: true,
+				sortOrder: categories.length,
+			});
+		}
+		try {
+			await this.saveSettings();
+		} catch (error) {
+			categories.splice(originalLength);
+			throw error;
 		}
 	}
 

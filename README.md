@@ -19,7 +19,8 @@ Each day is stored in `CONTROL Time/YYYY-MM-DD_CT.md`. The YAML frontmatter is t
 canonical, editable data; the Markdown body is a readable summary generated from it.
 Entries contain an ID, name, category, UTC ISO start and end timestamps, and an IANA
 time zone. Start and end must fall on the same local calendar day in the stored time
-zone. IDs are stable identifiers for editing and deleting entries; the entry-creation
+zone, except that a split entry may end exactly at midnight on the following local day.
+IDs are stable identifiers for editing and deleting entries; the entry-creation
 workflow will assign each new entry a UUID. Unsupported schema versions or invalid
 entries are reported instead of being silently ignored.
 
@@ -39,3 +40,17 @@ controlTime:
       endUtc: "2026-10-30T16:30:00.000Z"
       timeZone: America/Los_Angeles
 ```
+
+## Clockify import
+
+Run **Import time entries** from the Command palette or select **Import CSV** in
+plugin settings, then choose a Clockify detailed report CSV. The CSV must include
+`Start Date`, `Start Time`, `End Date`, and `End Time` columns. Description, task,
+and project columns are used when present.
+
+Select the time zone used by the report. ISO dates are detected automatically; for
+slash-formatted dates, choose month/day/year or day/month/year when the order is
+ambiguous. Entries are split at local midnight, including across daylight-saving
+time changes. A project's name is matched to an existing category or created as a
+new category; the selected fallback category is used only when a row has no project.
+Existing daily entries are preserved, and exact duplicates are skipped.

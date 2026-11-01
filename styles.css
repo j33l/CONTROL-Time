@@ -32,6 +32,10 @@ If your plugin does not need CSS, delete this file.
 	scrollbar-gutter: stable;
 }
 
+.control-time-clockify-import-setting {
+	margin-top: 1.5rem;
+}
+
 .control-time-category-row .setting-item-info {
 	flex: 0 0 auto;
 	margin-inline-end: 0.75rem;
@@ -550,6 +554,151 @@ If your plugin does not need CSS, delete this file.
 .control-time-modal .modal-content {
 	max-height: min(80vh, 42rem);
 	overflow-y: auto;
+}
+
+.control-time-clockify-modal {
+	width: min(36rem, 92vw);
+}
+
+.control-time-clockify-modal .modal-content {
+	box-sizing: border-box;
+	width: 100%;
+	padding: var(--size-4-5);
+}
+
+.control-time-clockify-form {
+	display: grid;
+	gap: var(--size-4-4);
+}
+
+.control-time-clockify-form h2 {
+	margin: 0;
+	font-size: var(--font-ui-large);
+}
+
+.control-time-clockify-file-field,
+.control-time-clockify-format-fields label,
+.control-time-clockify-category-field {
+	display: grid;
+	min-width: 0;
+	gap: var(--size-2-2);
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+
+.control-time-clockify-file-field {
+	gap: var(--size-4-2);
+	padding: var(--size-4-4);
+	border: 1px dashed var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	background: var(--background-secondary);
+}
+
+.control-time-clockify-file-field input[type='file'] {
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 44px;
+	padding: var(--size-2-2);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	background: var(--background-primary);
+	color: var(--text-normal);
+}
+
+.control-time-clockify-file-field input[type='file']::file-selector-button {
+	min-height: 32px;
+	margin-inline-end: var(--size-4-2);
+	padding-inline: var(--size-4-2);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	background: var(--background-secondary);
+	color: var(--text-normal);
+}
+
+.control-time-clockify-file-status {
+	min-width: 0;
+	overflow: hidden;
+	color: var(--text-faint);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.control-time-clockify-format-fields {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--size-4-3);
+}
+
+.control-time-clockify-format-fields input,
+.control-time-clockify-format-fields select,
+.control-time-clockify-category-field select {
+	box-sizing: border-box;
+	width: 100%;
+	min-width: 0;
+	min-height: 44px;
+}
+
+.control-time-clockify-preview {
+	min-height: 3.5rem;
+	box-sizing: border-box;
+	padding: var(--size-4-3);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	background: var(--background-secondary);
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	line-height: 1.5;
+	white-space: pre-wrap;
+	word-break: break-word;
+}
+
+.control-time-clockify-preview.is-empty {
+	display: none;
+}
+
+.control-time-clockify-preview.is-ready {
+	border-color: var(--interactive-accent);
+	color: var(--text-normal);
+}
+
+.control-time-clockify-preview.is-error {
+	border-color: var(--text-error);
+	color: var(--text-error);
+}
+
+.control-time-clockify-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-end;
+	gap: var(--size-4-2);
+}
+
+.control-time-clockify-actions button {
+	min-height: 44px;
+}
+
+.control-time-clockify-actions button:first-child {
+	margin-inline-end: auto;
+}
+
+@media (max-width: 520px) {
+	.control-time-clockify-modal .modal-content {
+		padding: var(--size-4-3);
+	}
+
+	.control-time-clockify-format-fields {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.control-time-clockify-actions button {
+		flex: 1 1 auto;
+	}
+
+	.control-time-clockify-actions button:first-child {
+		flex-basis: 100%;
+		margin-inline-end: 0;
+	}
 }
 
 .control-time-entry-form {

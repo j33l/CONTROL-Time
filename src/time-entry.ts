@@ -93,7 +93,12 @@ function validateTimeEntry(value: unknown, date: string): TimeEntry {
 		throw new Error(`Entry ${id} must end after it starts.`);
 	}
 	validateTimeZone(timeZone);
-	if (dateInTimeZone(start, timeZone) !== date || dateInTimeZone(end, timeZone) !== date) {
+	const endDate = dateInTimeZone(end, timeZone);
+	if (
+		dateInTimeZone(start, timeZone) !== date ||
+		(endDate !== date &&
+			!(endDate === addDays(date, 1) && isLocalMidnight(end, timeZone)))
+	) {
 		throw new Error(`Entry ${id} must start and end on ${date} in ${timeZone}.`);
 	}
 
@@ -152,6 +157,30 @@ function dateInTimeZone(timestamp: number, timeZone: string): string {
 	}).formatToParts(timestamp);
 	const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
 	return `${values.year}-${values.month}-${values.day}`;
+}
+
+function isLocalMidnight(timestamp: number, timeZone: string): boolean {
+	const parts = new Intl.DateTimeFormat('en-GB', {
+		hour: '2-digit',
+		minute: '2-digit',
+		second: '2-digit',
+		hourCycle: 'h23',
+		timeZone,
+	}).formatToParts(timestamp);
+	const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+	return (
+		values.hour === '00' &&
+		values.minute === '00' &&
+		values.second === '00' &&
+		timestamp % 1000 === 0
+	);
+}
+
+function addDays(date: string, days: number): string {
+	const timestamp = Date.parse(`${date}T00:00:00.000Z`);
+	return new Date(timestamp + days * 24 * 60 * 60 * 1000)
+		.toISOString()
+		.slice(0, 10);
 }
 
 export function validateTimeEntryDate(date: string): void {

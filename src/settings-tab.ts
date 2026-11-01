@@ -23,6 +23,7 @@ export class ControlTimeSettingTab extends PluginSettingTab {
 		});
 		title.setAttribute('role', 'heading');
 		title.setAttribute('aria-level', '2');
+
 		let folderDraft = this.plugin.settings.entryFolder;
 		let folderInput: TextComponent | undefined;
 		const folderSetting = new Setting(containerEl)
@@ -78,6 +79,21 @@ export class ControlTimeSettingTab extends PluginSettingTab {
 		this.plugin.settings.categories.forEach((category, index) => {
 			this.displayCategory(categoryList, category, index);
 		});
+
+		const clockifyImportSetting = new Setting(containerEl)
+			.setName('Import Clockify time entries CSV Export')
+			.setDesc(
+				'Import a Clockify detailed report CSV into daily entries. Projects will be mapped to categories, and new categories will be created if needed.'
+			)
+			.addButton((button) => {
+				button
+					.setIcon('download')
+					.setButtonText('Import CSV')
+					.onClick(() => this.plugin.openClockifyImport());
+			});
+		clockifyImportSetting.settingEl.addClass(
+			'control-time-clockify-import-setting'
+		);
 	}
 
 	private displayCategory(
@@ -111,7 +127,7 @@ export class ControlTimeSettingTab extends PluginSettingTab {
 						return;
 					}
 					category.name = name;
-						setting.setDesc('');
+					setting.setDesc('');
 					await this.persistSettings();
 				});
 		});
