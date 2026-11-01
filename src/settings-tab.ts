@@ -81,9 +81,11 @@ export class ControlTimeSettingTab extends PluginSettingTab {
 		});
 
 		const clockifyImportSetting = new Setting(containerEl)
-			.setName('Import Clockify time entries CSV Export')
+			.setName(
+				'Import Clockify detailed report CSV export into daily entries'
+			)
 			.setDesc(
-				'Import a Clockify detailed report CSV into daily entries. Projects will be mapped to categories, and new categories will be created if needed.'
+				'Projects will be mapped to categories, and new categories will be created if needed.'
 			)
 			.addButton((button) => {
 				button
