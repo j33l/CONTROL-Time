@@ -13,7 +13,7 @@ const MINUTES_PER_HOUR = 60;
 const DRAG_SNAP_MINUTES = 15;
 const QUICK_ADD_DURATION_MINUTES = MINUTES_PER_HOUR;
 
-type ViewMode = 'day' | 'week';
+type ViewMode = 'day' | 'week' | 'range';
 
 interface ScheduleDay {
 	date: string;
@@ -39,6 +39,8 @@ type DragMode = 'move' | 'resize-start' | 'resize-end';
 
 export class TimeEntryView extends ItemView {
 	private selectedDate = getLocalDate();
+	private rangeStartDate = getLocalDate();
+	private rangeEndDate = getLocalDate();
 	private mode: ViewMode = Platform.isMobile ? 'day' : 'week';
 	private longPressTimer?: number;
 	private quickAddPreview?: HTMLElement;
@@ -124,15 +126,18 @@ export class TimeEntryView extends ItemView {
 				return;
 			}
 
-			const weekStart = getWeekStart(this.selectedDate);
-			const dates = Array.from({ length: 7 }, (_, index) =>
-				addDays(weekStart, index)
-			);
+			const { start, end } = this.getVisibleDateRange();
+			const dates =
+				this.mode === 'week'
+					? Array.from({ length: 7 }, (_, index) =>
+							addDays(start, index)
+					  )
+					: getDatesInRange(start, end);
 			this.headingEl.setText(
 				`${formatDate(dates[0]!, {
 					month: 'short',
 					day: 'numeric',
-				})} – ${formatDate(dates[6]!, {
+				})} – ${formatDate(dates[dates.length - 1]!, {
 					month: 'short',
 					day: 'numeric',
 					year: 'numeric',
@@ -218,41 +223,63 @@ export class TimeEntryView extends ItemView {
 		const navigation = this.toolbarEl.createDiv({
 			cls: 'control-time-navigation',
 		});
-		this.addIconButton(
-			navigation,
-			'chevron-left',
-			'Previous period',
-			() => {
+		const visibleRange = this.getVisibleDateRange();
+		const rangeLength =
+			getDateDifference(visibleRange.start, visibleRange.end) + 1;
+		const shift = (direction: number): void => {
+			if (this.mode === 'range') {
+				this.rangeStartDate = addDays(
+					this.rangeStartDate,
+					direction * rangeLength
+				);
+				this.rangeEndDate = addDays(
+					this.rangeEndDate,
+					direction * rangeLength
+				);
+				this.selectedDate = this.rangeStartDate;
+			} else {
 				this.selectedDate = addDays(
 					this.selectedDate,
-					this.mode === 'day' ? -1 : -7
+					direction * (this.mode === 'day' ? 1 : 7)
 				);
-				void this.refresh();
 			}
+			void this.refresh();
+		};
+		this.addIconButton(navigation, 'chevron-left', 'Previous period', () =>
+			shift(-1)
 		);
 		const todayButton = navigation.createEl('button', {
+			cls: 'control-time-today-button',
 			text: 'Today',
 			attr: { type: 'button' },
 		});
 		todayButton.addEventListener('click', () => {
-			this.selectedDate = getLocalDate();
+			const today = getLocalDate();
+			if (this.mode === 'range') {
+				this.rangeStartDate = today;
+				this.rangeEndDate = addDays(today, rangeLength - 1);
+				this.selectedDate = today;
+			} else {
+				this.selectedDate = today;
+			}
 			void this.refresh();
 		});
 		this.addIconButton(navigation, 'chevron-right', 'Next period', () => {
-			this.selectedDate = addDays(
-				this.selectedDate,
-				this.mode === 'day' ? 1 : 7
-			);
-			void this.refresh();
+			shift(1);
 		});
 
 		const modeControl = this.toolbarEl.createDiv({
 			cls: 'control-time-mode-control',
 			attr: { role: 'group', 'aria-label': 'View mode' },
 		});
-		for (const mode of ['day', 'week'] as const) {
+		for (const mode of ['day', 'week', 'range'] as const) {
 			const button = modeControl.createEl('button', {
-				text: mode === 'day' ? 'Day' : 'Week',
+				text:
+					mode === 'range'
+						? 'Range'
+						: mode === 'day'
+						? 'Day'
+						: 'Week',
 				attr: {
 					type: 'button',
 					'aria-pressed': String(this.mode === mode),
@@ -260,10 +287,70 @@ export class TimeEntryView extends ItemView {
 			});
 			button.toggleClass('is-active', this.mode === mode);
 			button.addEventListener('click', () => {
+				if (mode === 'range' && this.mode !== 'range') {
+					const range = this.getVisibleDateRange();
+					this.rangeStartDate = range.start;
+					this.rangeEndDate = range.end;
+				}
 				this.mode = mode;
 				void this.refresh();
 			});
 		}
+
+		if (this.mode === 'range') {
+			const dateRange = this.toolbarEl.createDiv({
+				cls: 'control-time-date-range',
+			});
+			const dateFields = [
+				['Start date', visibleRange.start, 'start'],
+				['End date', visibleRange.end, 'end'],
+			] as const;
+			for (const [index, [label, value, endpoint]] of dateFields.entries()) {
+				if (index > 0) {
+					dateRange.createSpan({
+						cls: 'control-time-date-range-separator',
+						text: '→',
+						attr: { 'aria-hidden': 'true' },
+					});
+				}
+				const input = dateRange.createEl('input', {
+					attr: {
+						type: 'date',
+						'aria-label': label,
+						value,
+					},
+				});
+				input.addEventListener('change', () => {
+					if (!input.value) {
+						return;
+					}
+					this.rangeStartDate =
+						endpoint === 'start' ? input.value : visibleRange.start;
+					this.rangeEndDate =
+						endpoint === 'end' ? input.value : visibleRange.end;
+					if (this.rangeStartDate > this.rangeEndDate) {
+						if (endpoint === 'start') {
+							this.rangeEndDate = this.rangeStartDate;
+						} else {
+							this.rangeStartDate = this.rangeEndDate;
+						}
+					}
+					this.selectedDate = this.rangeStartDate;
+					void this.refresh();
+				});
+			}
+		}
+	}
+
+	private getVisibleDateRange(): { start: string; end: string } {
+		if (this.mode === 'day') {
+			return { start: this.selectedDate, end: this.selectedDate };
+		}
+		if (this.mode === 'week') {
+			const start = getWeekStart(this.selectedDate);
+			return { start, end: addDays(start, 6) };
+		}
+		return { start: this.rangeStartDate, end: this.rangeEndDate };
 	}
 
 	private renderSchedule(container: HTMLElement, days: ScheduleDay[]): void {
@@ -1159,7 +1246,9 @@ export class TimeEntryView extends ItemView {
 				this.plugin.timeEntries.readDay(targetDate),
 			]);
 			if (targetEntries.some((item) => item.id === entry.id)) {
-				throw new Error('An entry with this ID already exists on that day.');
+				throw new Error(
+					'An entry with this ID already exists on that day.'
+				);
 			}
 			await this.plugin.timeEntries.writeDay(targetDate, [
 				...targetEntries,
@@ -1172,7 +1261,10 @@ export class TimeEntryView extends ItemView {
 						sourceEntries.filter((item) => item.id !== entry.id)
 					);
 				} catch (error) {
-					await this.plugin.timeEntries.writeDay(targetDate, targetEntries);
+					await this.plugin.timeEntries.writeDay(
+						targetDate,
+						targetEntries
+					);
 					throw error;
 				}
 			}
@@ -1226,6 +1318,21 @@ function addDays(date: string, count: number): string {
 	const value = new Date(`${date}T00:00:00.000Z`);
 	value.setUTCDate(value.getUTCDate() + count);
 	return value.toISOString().slice(0, 10);
+}
+
+function getDateDifference(start: string, end: string): number {
+	return (
+		(Date.parse(`${end}T00:00:00.000Z`) -
+			Date.parse(`${start}T00:00:00.000Z`)) /
+		86400000
+	);
+}
+
+function getDatesInRange(start: string, end: string): string[] {
+	return Array.from(
+		{ length: getDateDifference(start, end) + 1 },
+		(_, index) => addDays(start, index)
+	);
 }
 
 function getWeekStart(date: string): string {

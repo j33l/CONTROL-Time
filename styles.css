@@ -101,6 +101,7 @@ If your plugin does not need CSS, delete this file.
 .control-time-toolbar,
 .control-time-navigation,
 .control-time-mode-control,
+.control-time-date-range,
 .control-time-form-actions,
 .control-time-day-header,
 .control-time-entry-actions {
@@ -118,6 +119,24 @@ If your plugin does not need CSS, delete this file.
 	gap: var(--size-2-1);
 }
 
+.control-time-date-range {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--size-4-2);
+}
+
+.control-time-date-range input {
+	min-height: 36px;
+	min-width: 9.5rem;
+}
+
+.control-time-date-range-separator {
+	color: var(--text-muted);
+	padding-inline: var(--size-2-1);
+	font-size: var(--font-ui-large);
+}
+
 .control-time-icon-button {
 	display: inline-flex;
 	align-items: center;
@@ -127,7 +146,17 @@ If your plugin does not need CSS, delete this file.
 	padding: 0;
 }
 
+.control-time-today-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	height: 44px;
+	min-height: 44px;
+	padding-inline: var(--size-4-3);
+}
+
 .control-time-icon-button:focus-visible,
+.control-time-today-button:focus-visible,
 .control-time-day-title:focus-visible {
 	outline: 2px solid var(--interactive-accent);
 	outline-offset: 2px;
@@ -997,6 +1026,26 @@ If your plugin does not need CSS, delete this file.
 
 	.control-time-toolbar {
 		gap: var(--size-4-1);
+		justify-content: center;
+	}
+
+	.control-time-navigation,
+	.control-time-mode-control,
+	.control-time-date-range {
+		justify-content: center;
+	}
+
+	.control-time-date-range {
+		flex-direction: column;
+		gap: var(--size-2-1);
+	}
+
+	.control-time-date-range-separator {
+		transform: rotate(90deg);
+	}
+
+	.control-time-date-heading {
+		text-align: center;
 	}
 
 	.control-time-schedule {
