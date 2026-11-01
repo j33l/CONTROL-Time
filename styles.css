@@ -541,8 +541,8 @@ If your plugin does not need CSS, delete this file.
 	white-space: nowrap;
 }
 
-.control-time-entry.is-duration-only .control-time-entry-name,
-.control-time-entry.is-duration-only .control-time-entry-category {
+.control-time-entry.is-duration-only .control-time-entry-category,
+.control-time-entry.is-duration-only .control-time-entry-duration {
 	display: none;
 }
 
