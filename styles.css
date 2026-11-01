@@ -824,8 +824,12 @@ If your plugin does not need CSS, delete this file.
 
 .control-time-time-fields {
 	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
+	grid-template-columns: minmax(0, 1fr) minmax(88px, 0.7fr) minmax(0, 1fr);
 	gap: var(--size-4-3);
+}
+
+.control-time-duration-field input {
+	font-variant-numeric: tabular-nums;
 }
 
 .control-time-duration-controls {

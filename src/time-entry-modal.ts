@@ -56,6 +56,18 @@ export class TimeEntryModal extends Modal {
 		const timeFields = form.createDiv({ cls: 'control-time-time-fields' });
 		const startInput = this.addTextField(timeFields, 'Start time', 'time');
 		startInput.required = true;
+		const durationField = timeFields.createDiv({
+			cls: 'control-time-duration-field',
+		});
+		const durationLabel = durationField.createEl('label', {
+			text: 'Duration',
+		});
+		const durationInput = durationLabel.createEl('input', {
+			attr: {
+				type: 'text',
+				required: 'true',
+			},
+		});
 		const endInput = this.addTextField(timeFields, 'End time', 'time');
 		endInput.required = true;
 		const initialTimes = this.existingEntry
@@ -75,6 +87,44 @@ export class TimeEntryModal extends Modal {
 			  };
 		startInput.value = initialTimes.start;
 		endInput.value = initialTimes.end;
+		const updateDurationFromTimes = (): void => {
+			const startMinutes = parseTimeInput(startInput.value);
+			const endMinutes = parseTimeInput(endInput.value);
+			const duration =
+				startMinutes !== undefined &&
+				endMinutes !== undefined &&
+				endMinutes > startMinutes
+					? endMinutes - startMinutes
+					: undefined;
+			durationInput.value =
+				duration === undefined ? '' : formatDuration(duration);
+			durationInput.setCustomValidity('');
+		};
+		const updateEndFromDuration = (): void => {
+			const startMinutes = parseTimeInput(startInput.value);
+			const duration = parseDurationInput(durationInput.value);
+			if (duration === undefined) {
+				durationInput.setCustomValidity('Enter a duration like 1h 30m.');
+				return;
+			}
+			if (startMinutes === undefined) {
+				durationInput.setCustomValidity('Enter a valid start time first.');
+				return;
+			}
+			if (duration < 1 || startMinutes + duration > 1439) {
+				durationInput.setCustomValidity(
+					'The duration must end before midnight.'
+				);
+				return;
+			}
+			durationInput.setCustomValidity('');
+			endInput.value = formatTimeFromMinutes(startMinutes + duration);
+			updateDurationFromTimes();
+		};
+		startInput.addEventListener('input', updateDurationFromTimes);
+		endInput.addEventListener('input', updateDurationFromTimes);
+		durationInput.addEventListener('input', updateEndFromDuration);
+		updateDurationFromTimes();
 		const durationControls = form.createDiv({
 			cls: 'control-time-duration-controls',
 		});
@@ -97,6 +147,7 @@ export class TimeEntryModal extends Modal {
 			});
 			button.addEventListener('click', () => {
 				adjustTimeInput(endInput, offsetMinutes);
+				updateDurationFromTimes();
 			});
 		}
 
@@ -267,6 +318,42 @@ export class TimeEntryModal extends Modal {
 			);
 		}
 	}
+}
+
+function parseTimeInput(time: string): number | undefined {
+	const match = /^(\d{2}):(\d{2})$/.exec(time);
+	if (!match) {
+		return undefined;
+	}
+	const hour = Number(match[1]);
+	const minute = Number(match[2]);
+	if (hour > 23 || minute > 59) {
+		return undefined;
+	}
+	return hour * 60 + minute;
+}
+
+function parseDurationInput(value: string): number | undefined {
+	const match = /^\s*(?:(\d+)\s*h)?\s*(?:(\d+)\s*m)?\s*$/i.exec(value);
+	if (!match || (!match[1] && !match[2])) {
+		return undefined;
+	}
+	const duration = Number(match[1] ?? 0) * 60 + Number(match[2] ?? 0);
+	return Number.isSafeInteger(duration) ? duration : undefined;
+}
+
+function formatDuration(totalMinutes: number): string {
+	const hours = Math.floor(totalMinutes / 60);
+	const minutes = totalMinutes % 60;
+	return [hours ? `${hours}h` : '', minutes ? `${minutes}m` : '']
+		.filter(Boolean)
+		.join(' ');
+}
+
+function formatTimeFromMinutes(totalMinutes: number): string {
+	const hour = Math.floor(totalMinutes / 60);
+	const minute = totalMinutes % 60;
+	return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
 }
 
 function adjustTimeInput(input: HTMLInputElement, offsetMinutes: number): void {
