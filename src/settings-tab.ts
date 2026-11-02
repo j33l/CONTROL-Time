@@ -9,6 +9,8 @@ import {
 import type ControlTimePlugin from './main';
 import { isValidCategoryColor, TimeCategory } from './settings';
 
+const CATEGORY_DRAG_DATA_TYPE = 'application/x-control-time-category-index';
+
 export class ControlTimeSettingTab extends PluginSettingTab {
 	constructor(private readonly plugin: ControlTimePlugin) {
 		super(plugin.app, plugin);
@@ -108,6 +110,27 @@ export class ControlTimeSettingTab extends PluginSettingTab {
 			.setDesc('');
 		setting.settingEl.addClass('control-time-category-row');
 		setting.settingEl.setAttribute('role', 'listitem');
+		setting.settingEl.addEventListener('dragover', (event: DragEvent) => {
+			event.preventDefault();
+			setting.settingEl.addClass('control-time-category-drop-target');
+		});
+		setting.settingEl.addEventListener('dragleave', () => {
+			setting.settingEl.removeClass('control-time-category-drop-target');
+		});
+		setting.settingEl.addEventListener('drop', (event: DragEvent) => {
+			event.preventDefault();
+			setting.settingEl.removeClass('control-time-category-drop-target');
+			const dragData = event.dataTransfer?.getData(
+				CATEGORY_DRAG_DATA_TYPE
+			);
+			if (!dragData) {
+				return;
+			}
+			const sourceIndex = Number(dragData);
+			if (Number.isInteger(sourceIndex)) {
+				void this.moveCategoryTo(sourceIndex, index);
+			}
+		});
 		setting.addText((text) => {
 			text.setPlaceholder('Category name')
 				.setValue(category.name)
@@ -149,6 +172,35 @@ export class ControlTimeSettingTab extends PluginSettingTab {
 				.onClick(() => {
 					void this.moveCategory(index, -1);
 				});
+		});
+		setting.addExtraButton((button) => {
+			button
+				.setIcon('grip-vertical')
+				.setTooltip('Drag to reorder category');
+			button.extraSettingsEl.addClass(
+				'control-time-category-drag-handle'
+			);
+		setting.settingEl.insertBefore(
+			button.extraSettingsEl,
+			setting.settingEl.firstChild
+		);
+			button.extraSettingsEl.draggable = true;
+			button.extraSettingsEl.addEventListener(
+				'dragstart',
+				(event: DragEvent) => {
+					event.dataTransfer?.setData(
+						CATEGORY_DRAG_DATA_TYPE,
+						String(index)
+					);
+					if (event.dataTransfer) {
+						event.dataTransfer.effectAllowed = 'move';
+					}
+					setting.settingEl.addClass('control-time-category-dragging');
+				}
+			);
+			button.extraSettingsEl.addEventListener('dragend', () => {
+				setting.settingEl.removeClass('control-time-category-dragging');
+			});
 		});
 		setting.addToggle((toggle) => {
 			toggle.toggleEl.addClass('control-time-category-active');
@@ -239,10 +291,28 @@ export class ControlTimeSettingTab extends PluginSettingTab {
 		if (targetIndex < 0 || targetIndex >= categories.length) {
 			return;
 		}
-		[categories[index], categories[targetIndex]] = [
-			categories[targetIndex]!,
-			categories[index]!,
-		];
+		await this.moveCategoryTo(index, targetIndex);
+	}
+
+	private async moveCategoryTo(
+		sourceIndex: number,
+		targetIndex: number
+	): Promise<void> {
+		const categories = this.plugin.settings.categories;
+		if (
+			sourceIndex < 0 ||
+			sourceIndex >= categories.length ||
+			targetIndex < 0 ||
+			targetIndex >= categories.length ||
+			sourceIndex === targetIndex
+		) {
+			return;
+		}
+		const [category] = categories.splice(sourceIndex, 1);
+		if (!category) {
+			return;
+		}
+		categories.splice(targetIndex, 0, category);
 		this.updateSortOrder();
 		await this.persistSettings();
 		this.display();

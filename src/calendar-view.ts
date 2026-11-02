@@ -1216,7 +1216,8 @@ export class TimeEntryView extends ItemView {
 	private getCategoryOptions(
 		currentCategory?: string
 	): TimeEntryCategoryOption[] {
-		return this.plugin.settings.categories
+		return [...this.plugin.settings.categories]
+			.sort((left, right) => left.sortOrder - right.sortOrder)
 			.filter(
 				(category) =>
 					category.active || category.name === currentCategory

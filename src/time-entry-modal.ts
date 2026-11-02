@@ -432,6 +432,8 @@ function addCategoryPicker(
 	});
 	list.hidden = true;
 	const options: HTMLButtonElement[] = [];
+	let typeaheadBuffer = '';
+	let lastTypeaheadTime = 0;
 	const setExpanded = (expanded: boolean, focusSelected = false): void => {
 		list.hidden = !expanded;
 		trigger.setAttribute('aria-expanded', String(expanded));
@@ -497,6 +499,42 @@ function addCategoryPicker(
 			} else if (event.key === 'Escape') {
 				setExpanded(false);
 				trigger.focus();
+			} else if (
+				event.key.length === 1 &&
+				!event.altKey &&
+				!event.ctrlKey &&
+				!event.metaKey &&
+				(event.key !== ' ' || typeaheadBuffer.length > 0)
+			) {
+				const now = Date.now();
+				const withinWindow = now - lastTypeaheadTime <= 700;
+				if (!withinWindow) {
+					typeaheadBuffer = '';
+				}
+				const character = event.key.toLocaleLowerCase();
+				const repeatedCharacter =
+					withinWindow && typeaheadBuffer === character;
+				typeaheadBuffer = repeatedCharacter
+					? character
+					: `${typeaheadBuffer}${character}`;
+				lastTypeaheadTime = now;
+				const startIndex = repeatedCharacter
+					? (currentIndex + 1) % options.length
+					: 0;
+				for (let offset = 0; offset < options.length; offset += 1) {
+					const candidateIndex =
+						(startIndex + offset) % options.length;
+					const candidate = categories[candidateIndex];
+					if (
+						candidate?.name
+							.toLocaleLowerCase()
+							.startsWith(typeaheadBuffer)
+					) {
+						nextIndex = candidateIndex;
+						break;
+					}
+				}
+				event.preventDefault();
 			}
 			if (nextIndex !== undefined) {
 				event.preventDefault();

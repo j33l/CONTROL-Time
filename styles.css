@@ -12,6 +12,27 @@ If your plugin does not need CSS, delete this file.
 	padding: 0.65rem 0.5rem;
 	border-top: 0;
 	border-bottom: 1px solid var(--background-modifier-border);
+	cursor: default;
+}
+
+.control-time-category-row.control-time-category-dragging {
+	opacity: 0.45;
+}
+
+.control-time-category-row.control-time-category-drop-target {
+	box-shadow: inset 0 2px 0 var(--interactive-accent);
+}
+
+.control-time-category-drag-handle {
+	margin-inline-end: 0.5rem;
+}
+
+.control-time-category-row [draggable='true'] {
+	cursor: grab;
+}
+
+.control-time-category-row [draggable='true']:active {
+	cursor: grabbing;
 }
 
 .control-time-settings-title {
@@ -795,6 +816,7 @@ If your plugin does not need CSS, delete this file.
 .control-time-category-option {
 	display: flex;
 	align-items: center;
+	justify-content: flex-start;
 	gap: var(--size-4-2);
 	min-height: 44px;
 	padding: var(--size-2-2) var(--size-4-2);
@@ -802,6 +824,12 @@ If your plugin does not need CSS, delete this file.
 	border-radius: 0;
 	background: transparent;
 	text-align: start;
+}
+
+.control-time-category-option .control-time-category-swatch {
+	flex-basis: 18px;
+	width: 18px;
+	height: 18px;
 }
 
 .control-time-category-option:hover,
