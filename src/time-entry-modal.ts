@@ -12,7 +12,10 @@ export class TimeEntryModal extends Modal {
 		private readonly date: string,
 		private readonly categories: TimeEntryCategoryOption[],
 		private readonly existingEntry: TimeEntry | undefined,
-		private readonly onSave: (date: string, entry: TimeEntry) => Promise<void>,
+		private readonly onSave: (
+			date: string,
+			entry: TimeEntry
+		) => Promise<void>,
 		private readonly onDelete?: (id: string) => Promise<void>,
 		private readonly initialStartTime?: string,
 		private readonly initialEndTime?: string
@@ -104,11 +107,15 @@ export class TimeEntryModal extends Modal {
 			const startMinutes = parseTimeInput(startInput.value);
 			const duration = parseDurationInput(durationInput.value);
 			if (duration === undefined) {
-				durationInput.setCustomValidity('Enter a duration like 1h 30m.');
+				durationInput.setCustomValidity(
+					'Enter a duration like 1h 30m.'
+				);
 				return;
 			}
 			if (startMinutes === undefined) {
-				durationInput.setCustomValidity('Enter a valid start time first.');
+				durationInput.setCustomValidity(
+					'Enter a valid start time first.'
+				);
 				return;
 			}
 			if (duration < 1 || startMinutes + duration > 1439) {
@@ -168,7 +175,7 @@ export class TimeEntryModal extends Modal {
 				attr: {
 					type: 'button',
 					'aria-label': 'Delete time entry',
-					'title': 'Delete time entry',
+					title: 'Delete time entry',
 					'data-tooltip-position': 'top',
 				},
 			});
@@ -191,6 +198,12 @@ export class TimeEntryModal extends Modal {
 			cls: 'mod-cta',
 			attr: { type: 'submit' },
 		});
+		const saveNextButton = this.existingEntry
+			? undefined
+			: actions.createEl('button', {
+					text: 'Save and next',
+					attr: { type: 'submit' },
+			  });
 
 		form.addEventListener('submit', (event: SubmitEvent) => {
 			event.preventDefault();
@@ -201,8 +214,21 @@ export class TimeEntryModal extends Modal {
 				startInput,
 				endInput,
 				errorMessage,
-				saveButton
+				saveButton,
+				saveNextButton,
+				event.submitter === saveNextButton,
+				updateDurationFromTimes
 			);
+		});
+		nameInput.addEventListener('keydown', (event: KeyboardEvent) => {
+			if (event.key !== 'Enter' || event.isComposing) {
+				return;
+			}
+			event.preventDefault();
+			const submitButton = !event.shiftKey && saveNextButton
+				? saveNextButton
+				: saveButton;
+			form.requestSubmit(submitButton);
 		});
 		nameInput.focus();
 	}
@@ -229,7 +255,10 @@ export class TimeEntryModal extends Modal {
 		startInput: HTMLInputElement,
 		endInput: HTMLInputElement,
 		errorMessage: HTMLElement,
-		saveButton: HTMLButtonElement
+		saveButton: HTMLButtonElement,
+		saveNextButton: HTMLButtonElement | undefined,
+		advanceToNextHour: boolean,
+		updateDurationFromTimes: () => void
 	): Promise<void> {
 		errorMessage.setText('');
 		const name = nameInput.value.trim();
@@ -247,7 +276,11 @@ export class TimeEntryModal extends Modal {
 				startInput.value,
 				timeZone
 			);
-			const endUtc = wallTimeToUtc(dateInput.value, endInput.value, timeZone);
+			const endUtc = wallTimeToUtc(
+				dateInput.value,
+				endInput.value,
+				timeZone
+			);
 			if (Date.parse(endUtc) <= Date.parse(startUtc)) {
 				throw new Error('End time must be later than start time.');
 			}
@@ -260,14 +293,41 @@ export class TimeEntryModal extends Modal {
 				timeZone,
 			};
 			saveButton.disabled = true;
+			if (saveNextButton) {
+				saveNextButton.disabled = true;
+			}
 			await this.onSave(dateInput.value, entry);
-			this.close();
+			if (advanceToNextHour) {
+				const nextStart = parseTimeInput(startInput.value);
+				const nextEnd = parseTimeInput(endInput.value);
+				if (
+					nextStart === undefined ||
+					nextEnd === undefined ||
+					nextStart + 60 > 1439 ||
+					nextEnd + 60 > 1439
+				) {
+					errorMessage.setText(
+						'Entry saved, but the next hour is past midnight.'
+					);
+					return;
+				}
+				startInput.value = formatTimeFromMinutes(nextStart + 60);
+				endInput.value = formatTimeFromMinutes(nextEnd + 60);
+				nameInput.value = '';
+				updateDurationFromTimes();
+				nameInput.focus();
+			} else {
+				this.close();
+			}
 		} catch (error) {
 			errorMessage.setText(
 				error instanceof Error ? error.message : String(error)
 			);
 		} finally {
 			saveButton.disabled = false;
+			if (saveNextButton) {
+				saveNextButton.disabled = false;
+			}
 		}
 	}
 
@@ -353,7 +413,10 @@ function formatDuration(totalMinutes: number): string {
 function formatTimeFromMinutes(totalMinutes: number): string {
 	const hour = Math.floor(totalMinutes / 60);
 	const minute = totalMinutes % 60;
-	return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+	return `${String(hour).padStart(2, '0')}:${String(minute).padStart(
+		2,
+		'0'
+	)}`;
 }
 
 function adjustTimeInput(input: HTMLInputElement, offsetMinutes: number): void {
