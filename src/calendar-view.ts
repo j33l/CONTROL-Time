@@ -305,7 +305,10 @@ export class TimeEntryView extends ItemView {
 				['Start date', visibleRange.start, 'start'],
 				['End date', visibleRange.end, 'end'],
 			] as const;
-			for (const [index, [label, value, endpoint]] of dateFields.entries()) {
+			for (const [
+				index,
+				[label, value, endpoint],
+			] of dateFields.entries()) {
 				if (index > 0) {
 					dateRange.createSpan({
 						cls: 'control-time-date-range-separator',
