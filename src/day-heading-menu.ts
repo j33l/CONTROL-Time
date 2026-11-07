@@ -7,7 +7,8 @@ const CONTEXT_MENU_DEDUPLICATION_MS = 1000;
 export function registerDayHeadingInteractions(
 	element: HTMLElement,
 	onSelect: () => void,
-	onClearDay: () => void
+	onClearDay: () => void,
+	onSaveDayAsTemplate: () => void
 ): void {
 	let longPressTimer: number | undefined;
 	let pointerId: number | undefined;
@@ -38,7 +39,12 @@ export function registerDayHeadingInteractions(
 			}
 			suppressClick = true;
 			lastLongPressMenuAt = Date.now();
-			showDayOptionsMenu(pointerStart.x, pointerStart.y, onClearDay);
+			showDayOptionsMenu(
+				pointerStart.x,
+				pointerStart.y,
+				onClearDay,
+				onSaveDayAsTemplate
+			);
 		}, LONG_PRESS_DELAY_MS);
 	});
 
@@ -67,7 +73,12 @@ export function registerDayHeadingInteractions(
 		if (Date.now() - lastLongPressMenuAt < CONTEXT_MENU_DEDUPLICATION_MS) {
 			return;
 		}
-		showDayOptionsMenu(event.clientX, event.clientY, onClearDay);
+		showDayOptionsMenu(
+			event.clientX,
+			event.clientY,
+			onClearDay,
+			onSaveDayAsTemplate
+		);
 	});
 	element.addEventListener('click', () => {
 		if (suppressClick) {
@@ -81,7 +92,8 @@ export function registerDayHeadingInteractions(
 function showDayOptionsMenu(
 	x: number,
 	y: number,
-	onClearDay: () => void
+	onClearDay: () => void,
+	onSaveDayAsTemplate: () => void
 ): void {
 	const menu = new Menu();
 	for (const option of [
@@ -91,7 +103,7 @@ function showDayOptionsMenu(
 		},
 		{
 			title: 'Save this day as template',
-			onClick: () => undefined,
+			onClick: onSaveDayAsTemplate,
 		},
 		{
 			title: 'Insert time entries from a template',

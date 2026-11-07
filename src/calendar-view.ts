@@ -2,6 +2,7 @@ import { ItemView, Notice, Platform, setIcon, WorkspaceLeaf } from 'obsidian';
 import type ControlTimePlugin from './main';
 import { ConfirmClearDayModal } from './confirm-clear-day-modal';
 import { registerDayHeadingInteractions } from './day-heading-menu';
+import { SaveDayAsTemplateModal } from './save-day-as-template-modal';
 import { TimeEntry } from './time-entry';
 import {
 	TimeEntryCategoryOption,
@@ -406,7 +407,8 @@ export class TimeEntryView extends ItemView {
 					this.mode = 'day';
 					void this.refresh();
 				},
-				() => this.openClearDayConfirmation(day.date)
+				() => this.openClearDayConfirmation(day.date),
+				() => this.openSaveDayAsTemplate(day.date)
 			);
 			const track = column.createDiv({
 				cls: 'control-time-day-track',
@@ -1281,6 +1283,18 @@ export class TimeEntryView extends ItemView {
 			await this.plugin.timeEntries.writeDay(date, []);
 			new Notice('All time entries for the day were cleared.');
 			await this.refresh();
+		}).open();
+	}
+
+	private openSaveDayAsTemplate(date: string): void {
+		new SaveDayAsTemplateModal(this.app, date, async (templateName) => {
+			const entries = await this.plugin.timeEntries.readDay(date);
+			await this.plugin.timeEntries.writeTemplate(
+				templateName,
+				date,
+				entries
+			);
+			new Notice(`Saved "${templateName}" as a template.`);
 		}).open();
 	}
 

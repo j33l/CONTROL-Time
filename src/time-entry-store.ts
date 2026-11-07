@@ -66,14 +66,38 @@ export class TimeEntryStore {
 		await this.vault.create(path, content);
 	}
 
+	async writeTemplate(
+		name: string,
+		date: string,
+		entries: TimeEntry[]
+	): Promise<string> {
+		const templateName = name.trim();
+		if (
+			!templateName ||
+			templateName.includes('/') ||
+			templateName.includes('\\')
+		) {
+			throw new Error('Enter a template name without path separators.');
+		}
+		const folderPath = normalizePath(`${this.folderPath}/_templates`);
+		const path = normalizePath(`${folderPath}/${templateName}_CT.md`);
+		const content = stringifyTimeEntryFile(date, entries);
+		await this.ensureFolder(folderPath);
+		if (this.vault.getAbstractFileByPath(path)) {
+			throw new Error(`A template named "${templateName}" already exists.`);
+		}
+		await this.vault.create(path, content);
+		return path;
+	}
+
 	getFilePath(date: string): string {
 		validateTimeEntryDate(date);
 		return normalizePath(`${this.folderPath}/${date}_CT.md`);
 	}
 
-	private async ensureFolder(): Promise<void> {
+	private async ensureFolder(folderPath = this.folderPath): Promise<void> {
 		let currentPath = '';
-		for (const segment of this.folderPath.split('/')) {
+		for (const segment of folderPath.split('/')) {
 			currentPath = currentPath ? `${currentPath}/${segment}` : segment;
 			const existing = this.vault.getAbstractFileByPath(currentPath);
 			if (existing instanceof TFolder) {
