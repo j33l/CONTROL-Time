@@ -378,7 +378,8 @@ If your plugin does not need CSS, delete this file.
 .control-time-current-time-label {
 	position: absolute;
 	top: 0;
-	left: 0;
+	left: auto;
+	right: 0;
 	padding: 2px 6px;
 	border-radius: 0 0 var(--radius-s) 0;
 	background: var(--control-time-current-time-color);
