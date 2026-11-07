@@ -567,6 +567,17 @@ If your plugin does not need CSS, delete this file.
 	display: none;
 }
 
+@media (pointer: fine) {
+	.control-time-entry.is-duration-only .control-time-entry-resize-handle {
+		height: 4px;
+	}
+
+	.control-time-entry.is-duration-only
+		.control-time-entry-resize-handle::after {
+		top: 1px;
+	}
+}
+
 .control-time-view-error,
 .control-time-form-error {
 	color: var(--text-error);
