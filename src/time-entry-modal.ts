@@ -143,6 +143,7 @@ export class TimeEntryModal extends Modal {
 			cls: 'control-time-duration-buttons',
 		});
 		for (const [label, offsetMinutes] of [
+			['-45m', -45],
 			['-15m', -15],
 			['-30m', -30],
 			['+30m', 30],
@@ -225,9 +226,8 @@ export class TimeEntryModal extends Modal {
 				return;
 			}
 			event.preventDefault();
-			const submitButton = !event.shiftKey && saveNextButton
-				? saveNextButton
-				: saveButton;
+			const submitButton =
+				!event.shiftKey && saveNextButton ? saveNextButton : saveButton;
 			form.requestSubmit(submitButton);
 		});
 		nameInput.focus();

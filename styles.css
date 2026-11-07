@@ -872,7 +872,7 @@ If your plugin does not need CSS, delete this file.
 
 .control-time-duration-buttons {
 	display: grid;
-	grid-template-columns: repeat(4, minmax(0, 1fr));
+	grid-template-columns: repeat(5, minmax(0, 1fr));
 	gap: var(--size-2-1);
 }
 
