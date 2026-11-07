@@ -206,11 +206,6 @@ If your plugin does not need CSS, delete this file.
 	background: var(--interactive-accent);
 }
 
-.control-time-date-heading {
-	margin: var(--size-4-3) 0 0;
-	font-size: var(--font-ui-large);
-}
-
 .control-time-entry-content {
 	flex: 1;
 	display: flex;
@@ -1226,10 +1221,6 @@ If your plugin does not need CSS, delete this file.
 		transform: rotate(90deg);
 	}
 
-	.control-time-date-heading {
-		text-align: center;
-	}
-
 	.control-time-schedule {
 		grid-template-columns: 48px repeat(
 				var(--control-time-day-count),
@@ -1270,10 +1261,6 @@ If your plugin does not need CSS, delete this file.
 
 	.control-time-toolbar {
 		align-items: stretch;
-	}
-
-	.control-time-date-heading {
-		font-size: var(--font-ui-medium);
 	}
 
 	.control-time-analysis-toolbar,

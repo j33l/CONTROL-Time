@@ -45,7 +45,6 @@ export class TimeEntryView extends ItemView {
 	private longPressTimer?: number;
 	private quickAddPreview?: HTMLElement;
 	private toolbarEl?: HTMLElement;
-	private headingEl?: HTMLElement;
 	private entriesEl?: HTMLElement;
 	private currentTimeInterval?: number;
 
@@ -74,9 +73,6 @@ export class TimeEntryView extends ItemView {
 			cls: 'control-time-view-header',
 		});
 		this.toolbarEl = header.createDiv({ cls: 'control-time-toolbar' });
-		this.headingEl = header.createEl('h2', {
-			cls: 'control-time-date-heading',
-		});
 		this.entriesEl = this.contentEl.createDiv({
 			cls: 'control-time-entry-content',
 		});
@@ -98,7 +94,7 @@ export class TimeEntryView extends ItemView {
 	}
 
 	private async refresh(): Promise<void> {
-		if (!this.toolbarEl || !this.headingEl || !this.entriesEl) {
+		if (!this.toolbarEl || !this.entriesEl) {
 			return;
 		}
 		this.renderToolbar();
@@ -107,14 +103,6 @@ export class TimeEntryView extends ItemView {
 		this.entriesEl.empty();
 		try {
 			if (this.mode === 'day') {
-				this.headingEl.setText(
-					formatDate(this.selectedDate, {
-						weekday: 'long',
-						month: 'long',
-						day: 'numeric',
-						year: 'numeric',
-					})
-				);
 				const entries = await this.plugin.timeEntries.readDay(
 					this.selectedDate
 				);
@@ -133,16 +121,6 @@ export class TimeEntryView extends ItemView {
 							addDays(start, index)
 					  )
 					: getDatesInRange(start, end);
-			this.headingEl.setText(
-				`${formatDate(dates[0]!, {
-					month: 'short',
-					day: 'numeric',
-				})} – ${formatDate(dates[dates.length - 1]!, {
-					month: 'short',
-					day: 'numeric',
-					year: 'numeric',
-				})}`
-			);
 			const entriesByDate = await Promise.all(
 				dates.map(async (date) => ({
 					date,
