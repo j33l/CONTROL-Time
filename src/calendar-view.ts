@@ -1,5 +1,7 @@
 import { ItemView, Notice, Platform, setIcon, WorkspaceLeaf } from 'obsidian';
 import type ControlTimePlugin from './main';
+import { ConfirmClearDayModal } from './confirm-clear-day-modal';
+import { registerDayHeadingInteractions } from './day-heading-menu';
 import { TimeEntry } from './time-entry';
 import {
 	TimeEntryCategoryOption,
@@ -397,11 +399,15 @@ export class TimeEntryView extends ItemView {
 				cls: 'control-time-day-total',
 				text: `${totalDuration}`,
 			});
-			dayTitle.addEventListener('click', () => {
-				this.selectedDate = day.date;
-				this.mode = 'day';
-				void this.refresh();
-			});
+			registerDayHeadingInteractions(
+				dayTitle,
+				() => {
+					this.selectedDate = day.date;
+					this.mode = 'day';
+					void this.refresh();
+				},
+				() => this.openClearDayConfirmation(day.date)
+			);
 			const track = column.createDiv({
 				cls: 'control-time-day-track',
 			});
@@ -1263,6 +1269,19 @@ export class TimeEntryView extends ItemView {
 		);
 		new Notice('Time entry deleted.');
 		await this.refresh();
+	}
+
+	private openClearDayConfirmation(date: string): void {
+		new ConfirmClearDayModal(this.app, date, async () => {
+			const entries = await this.plugin.timeEntries.readDay(date);
+			if (entries.length === 0) {
+				new Notice('There are no time entries to clear.');
+				return;
+			}
+			await this.plugin.timeEntries.writeDay(date, []);
+			new Notice('All time entries for the day were cleared.');
+			await this.refresh();
+		}).open();
 	}
 
 	private addIconButton(
