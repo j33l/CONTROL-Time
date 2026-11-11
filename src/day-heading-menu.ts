@@ -8,7 +8,8 @@ export function registerDayHeadingInteractions(
 	element: HTMLElement,
 	onSelect: () => void,
 	onClearDay: () => void,
-	onSaveDayAsTemplate: () => void
+	onSaveDayAsTemplate: () => void,
+	onInsertFromTemplate: () => void
 ): void {
 	let longPressTimer: number | undefined;
 	let pointerId: number | undefined;
@@ -43,7 +44,8 @@ export function registerDayHeadingInteractions(
 				pointerStart.x,
 				pointerStart.y,
 				onClearDay,
-				onSaveDayAsTemplate
+				onSaveDayAsTemplate,
+				onInsertFromTemplate
 			);
 		}, LONG_PRESS_DELAY_MS);
 	});
@@ -77,7 +79,8 @@ export function registerDayHeadingInteractions(
 			event.clientX,
 			event.clientY,
 			onClearDay,
-			onSaveDayAsTemplate
+			onSaveDayAsTemplate,
+			onInsertFromTemplate
 		);
 	});
 	element.addEventListener('click', () => {
@@ -93,7 +96,8 @@ function showDayOptionsMenu(
 	x: number,
 	y: number,
 	onClearDay: () => void,
-	onSaveDayAsTemplate: () => void
+	onSaveDayAsTemplate: () => void,
+	onInsertFromTemplate: () => void
 ): void {
 	const menu = new Menu();
 	for (const option of [
@@ -107,7 +111,7 @@ function showDayOptionsMenu(
 		},
 		{
 			title: 'Insert time entries from a template',
-			onClick: () => undefined,
+			onClick: onInsertFromTemplate,
 		},
 		{
 			title: 'Insert time entries from a date',

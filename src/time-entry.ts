@@ -19,8 +19,23 @@ interface TimeEntryDocument {
 	};
 }
 
+export interface ParsedTimeEntryDocument {
+	date: string;
+	entries: TimeEntry[];
+}
+
 export function parseTimeEntryFile(content: string, date: string): TimeEntry[] {
 	validateTimeEntryDate(date);
+	const document = parseTimeEntryDocument(content);
+	if (document.date !== date) {
+		throw new Error(`The document date must match ${date}.`);
+	}
+	return document.entries;
+}
+
+export function parseTimeEntryDocument(
+	content: string
+): ParsedTimeEntryDocument {
 	const match = content.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
 	if (!match) {
 		throw new Error('Missing CONTROL Time YAML frontmatter.');
@@ -39,29 +54,39 @@ export function parseTimeEntryFile(content: string, date: string): TimeEntry[] {
 
 	const metadata = document.controlTime;
 	if (metadata.version !== TIME_ENTRY_SCHEMA_VERSION) {
-		throw new Error(`Unsupported time-entry schema version: ${String(metadata.version)}.`);
+		throw new Error(
+			`Unsupported time-entry schema version: ${String(
+				metadata.version
+			)}.`
+		);
 	}
-	const documentDate = metadata.date instanceof Date
-		? metadata.date.toISOString().slice(0, 10)
-		: metadata.date;
-	if (documentDate !== date) {
-		throw new Error(`The document date must match ${date}.`);
+	const documentDate =
+		metadata.date instanceof Date
+			? metadata.date.toISOString().slice(0, 10)
+			: metadata.date;
+	if (typeof documentDate !== 'string') {
+		throw new Error('The CONTROL Time document date must be a date.');
 	}
+	validateTimeEntryDate(documentDate);
 	if (!Array.isArray(metadata.entries)) {
 		throw new Error('The CONTROL Time entries field must be a list.');
 	}
 
-	const entries = metadata.entries.map((entry) => validateTimeEntry(entry, date));
+	const entries = metadata.entries.map((entry) =>
+		validateTimeEntry(entry, documentDate)
+	);
 	assertUniqueIds(entries);
-	return entries;
+	return { date: documentDate, entries };
 }
 
 export function stringifyTimeEntryFile(
 	date: string,
-	entries: TimeEntry[],
+	entries: TimeEntry[]
 ): string {
 	validateTimeEntryDate(date);
-	const validatedEntries = entries.map((entry) => validateTimeEntry(entry, date));
+	const validatedEntries = entries.map((entry) =>
+		validateTimeEntry(entry, date)
+	);
 	assertUniqueIds(validatedEntries);
 
 	const document: TimeEntryDocument = {
@@ -72,7 +97,10 @@ export function stringifyTimeEntryFile(
 		},
 	};
 	const frontmatter = stringifyYaml(document);
-	return `---\n${frontmatter}---\n\n${renderReadableSummary(date, validatedEntries)}`;
+	return `---\n${frontmatter}---\n\n${renderReadableSummary(
+		date,
+		validatedEntries
+	)}`;
 }
 
 function validateTimeEntry(value: unknown, date: string): TimeEntry {
@@ -99,7 +127,9 @@ function validateTimeEntry(value: unknown, date: string): TimeEntry {
 		(endDate !== date &&
 			!(endDate === addDays(date, 1) && isLocalMidnight(end, timeZone)))
 	) {
-		throw new Error(`Entry ${id} must start and end on ${date} in ${timeZone}.`);
+		throw new Error(
+			`Entry ${id} must start and end on ${date} in ${timeZone}.`
+		);
 	}
 
 	const entry: TimeEntry = { id, name, category, startUtc, endUtc, timeZone };
@@ -115,7 +145,13 @@ function renderReadableSummary(date: string, entries: TimeEntry[]): string {
 	for (const entry of entries) {
 		const start = formatLocalTime(entry.startUtc, entry.timeZone);
 		const end = formatLocalTime(entry.endUtc, entry.timeZone);
-		lines.push('', `## ${entry.name}`, '', `- Category: ${entry.category}`, `- Time: ${start} to ${end}`);
+		lines.push(
+			'',
+			`## ${entry.name}`,
+			'',
+			`- Category: ${entry.category}`,
+			`- Time: ${start} to ${end}`
+		);
 	}
 	return lines.join('\n');
 }
@@ -134,7 +170,10 @@ function formatLocalTime(timestamp: string, timeZone: string): string {
 
 function parseUtcTimestamp(value: string, field: string): number {
 	const timestamp = Date.parse(value);
-	if (!Number.isFinite(timestamp) || new Date(timestamp).toISOString() !== value) {
+	if (
+		!Number.isFinite(timestamp) ||
+		new Date(timestamp).toISOString() !== value
+	) {
 		throw new Error(`${field} must be a valid UTC ISO timestamp.`);
 	}
 	return timestamp;
@@ -155,7 +194,9 @@ function dateInTimeZone(timestamp: number, timeZone: string): string {
 		day: '2-digit',
 		timeZone,
 	}).formatToParts(timestamp);
-	const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+	const values = Object.fromEntries(
+		parts.map(({ type, value }) => [type, value])
+	);
 	return `${values.year}-${values.month}-${values.day}`;
 }
 
@@ -167,7 +208,9 @@ function isLocalMidnight(timestamp: number, timeZone: string): boolean {
 		hourCycle: 'h23',
 		timeZone,
 	}).formatToParts(timestamp);
-	const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+	const values = Object.fromEntries(
+		parts.map(({ type, value }) => [type, value])
+	);
 	return (
 		values.hour === '00' &&
 		values.minute === '00' &&
@@ -188,7 +231,10 @@ export function validateTimeEntryDate(date: string): void {
 		throw new Error(`Invalid day date: ${date}. Expected YYYY-MM-DD.`);
 	}
 	const timestamp = Date.parse(`${date}T00:00:00.000Z`);
-	if (!Number.isFinite(timestamp) || new Date(timestamp).toISOString().slice(0, 10) !== date) {
+	if (
+		!Number.isFinite(timestamp) ||
+		new Date(timestamp).toISOString().slice(0, 10) !== date
+	) {
 		throw new Error(`Invalid day date: ${date}. Expected YYYY-MM-DD.`);
 	}
 }
