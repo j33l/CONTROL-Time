@@ -112,6 +112,36 @@ export class TimeEntryStore {
 		}
 	}
 
+	async getCategoryDurationForWeek(
+		categoryName: string,
+		date: string
+	): Promise<number> {
+		validateTimeEntryDate(date);
+		const weekStart = new Date(`${date}T12:00:00`);
+		weekStart.setDate(
+			weekStart.getDate() - ((weekStart.getDay() + 6) % 7)
+		);
+		const entriesByDay = await Promise.all(
+			Array.from({ length: 7 }, (_, offset) => {
+				const day = new Date(weekStart);
+				day.setDate(day.getDate() + offset);
+				const dayDate = `${day.getFullYear()}-${String(
+					day.getMonth() + 1
+				).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+				return this.readDay(dayDate);
+			})
+		);
+		return entriesByDay.flat().reduce(
+			(total, entry) =>
+				entry.category === categoryName
+					? total +
+					  Date.parse(entry.endUtc) -
+					  Date.parse(entry.startUtc)
+					: total,
+			0
+		);
+	}
+
 	async writeDay(date: string, entries: TimeEntry[]): Promise<void> {
 		const path = this.getFilePath(date);
 		const content = stringifyTimeEntryFile(date, entries);

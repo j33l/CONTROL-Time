@@ -4,6 +4,7 @@ import { TimeEntry, TimeEntrySuggestion } from './time-entry';
 export interface TimeEntryCategoryOption {
 	name: string;
 	color: string;
+	weeklyBudgetHours: number;
 }
 
 export class TimeEntryModal extends Modal {
@@ -21,7 +22,11 @@ export class TimeEntryModal extends Modal {
 		private readonly initialEndTime?: string,
 		private readonly getRecentSuggestions?: (
 			date: string
-		) => Promise<TimeEntrySuggestion[]>
+		) => Promise<TimeEntrySuggestion[]>,
+		private readonly getCategoryWeekDuration?: (
+			categoryName: string,
+			date: string
+		) => Promise<number>
 	) {
 		super(app);
 	}
@@ -60,6 +65,69 @@ export class TimeEntryModal extends Modal {
 		const categoryInput = categoryPicker.input;
 		const dateInput = this.addTextField(categoryDateFields, 'Date', 'date');
 		dateInput.value = this.date;
+		const getCategoryWeekDuration = this.getCategoryWeekDuration;
+		const budgetStatus =
+			this.existingEntry || !getCategoryWeekDuration
+				? undefined
+				: categoryField.createDiv({
+						cls: 'control-time-budget-status',
+						attr: { 'aria-live': 'polite' },
+				  });
+		let budgetRequestId = 0;
+		const updateBudgetStatus = async (): Promise<void> => {
+			if (!budgetStatus || !getCategoryWeekDuration) {
+				return;
+			}
+			const requestId = ++budgetRequestId;
+			const selectedCategory = this.categories.find(
+				(category) => category.name === categoryInput.value
+			);
+			if (!selectedCategory || selectedCategory.weeklyBudgetHours <= 0) {
+				budgetStatus.setText('No weekly budget set.');
+				budgetStatus.removeClass('control-time-budget-overrun');
+				return;
+			}
+			if (!dateInput.value) {
+				budgetStatus.setText('Select a date to check the weekly budget.');
+				budgetStatus.removeClass('control-time-budget-overrun');
+				return;
+			}
+			budgetStatus.setText('Checking weekly budget...');
+			budgetStatus.removeClass('control-time-budget-overrun');
+			try {
+				const spentMilliseconds = await getCategoryWeekDuration(
+					selectedCategory.name,
+					dateInput.value
+				);
+				if (requestId !== budgetRequestId) {
+					return;
+				}
+				const remainingMinutes = Math.round(
+					(selectedCategory.weeklyBudgetHours * 60 * 60 * 1000 -
+						spentMilliseconds) /
+						60000
+				);
+				const remainingDuration =
+					formatDuration(Math.abs(remainingMinutes)) || '0m';
+				budgetStatus.setText(
+					`Remaining this week: ${remainingMinutes < 0 ? '-' : ''}${remainingDuration}`
+				);
+				if (remainingMinutes < 0) {
+					budgetStatus.addClass('control-time-budget-overrun');
+				} else {
+					budgetStatus.removeClass('control-time-budget-overrun');
+				}
+			} catch {
+				if (requestId === budgetRequestId) {
+					budgetStatus.setText('Could not load the weekly budget.');
+				}
+			}
+		};
+		categoryPicker.onChange(() => void updateBudgetStatus());
+		dateInput.addEventListener('change', () => void updateBudgetStatus());
+		if (budgetStatus) {
+			void updateBudgetStatus();
+		}
 
 		const timeFields = form.createDiv({ cls: 'control-time-time-fields' });
 		const startInput = this.addTextField(timeFields, 'Start time', 'time');
@@ -403,6 +471,7 @@ export class TimeEntryModal extends Modal {
 interface CategoryPickerControl {
 	input: HTMLInputElement;
 	setValue: (categoryName: string) => void;
+	onChange: (listener: () => void) => void;
 }
 
 interface EntrySuggestionControl {
@@ -652,6 +721,7 @@ function addCategoryPicker(
 	const valueInput = picker.createEl('input', {
 		attr: { type: 'hidden', name: 'category' },
 	});
+	let onChange = (): void => {};
 	const selected =
 		categories.find((category) => category.name === selectedCategory) ??
 		categories[0];
@@ -660,7 +730,11 @@ function addCategoryPicker(
 			input: valueInput,
 			setValue: (categoryName) => {
 				valueInput.value = categoryName;
+				onChange();
 			},
+		onChange: (listener) => {
+			onChange = listener;
+		},
 		};
 	}
 	valueInput.value = selected.name;
@@ -731,6 +805,7 @@ function addCategoryPicker(
 		}
 		setExpanded(false);
 		trigger.focus();
+		onChange();
 	};
 	const setValue = (categoryName: string): void => {
 		const category = categories.find((item) => item.name === categoryName);
@@ -744,6 +819,7 @@ function addCategoryPicker(
 		for (const option of options) {
 			option.setAttribute('aria-selected', 'false');
 		}
+		onChange();
 	};
 
 	for (let index = 0; index < categories.length; index += 1) {
@@ -849,7 +925,13 @@ function addCategoryPicker(
 			setExpanded(false);
 		}
 	});
-	return { input: valueInput, setValue };
+	return {
+		input: valueInput,
+		setValue,
+		onChange: (listener) => {
+			onChange = listener;
+		},
+	};
 }
 
 export class ConfirmDeleteTimeEntryModal extends Modal {

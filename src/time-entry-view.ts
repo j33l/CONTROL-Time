@@ -1088,7 +1088,13 @@ export class TimeEntryView extends ItemView {
 			(targetDate, entry) => this.saveEntry(date, targetDate, entry),
 			undefined,
 			startTime,
-			endTime
+			endTime,
+			undefined,
+			(categoryName, targetDate) =>
+				this.plugin.timeEntries.getCategoryDurationForWeek(
+					categoryName,
+					targetDate
+				)
 		).open();
 	}
 
@@ -1114,7 +1120,11 @@ export class TimeEntryView extends ItemView {
 				(category) =>
 					category.active || category.name === currentCategory
 			)
-			.map(({ name, color }) => ({ name, color }));
+			.map(({ name, color, weeklyBudgetHours }) => ({
+				name,
+				color,
+				weeklyBudgetHours,
+			}));
 	}
 
 	private async saveEntry(

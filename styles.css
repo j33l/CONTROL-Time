@@ -831,6 +831,15 @@ If your plugin does not need CSS, delete this file.
 	position: relative;
 }
 
+.control-time-budget-status {
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+
+.control-time-budget-status.control-time-budget-overrun {
+	color: var(--text-error);
+}
+
 .control-time-category-trigger {
 	display: flex;
 	align-items: center;
