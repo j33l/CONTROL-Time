@@ -2,6 +2,7 @@ import { ItemView, Notice, Platform, setIcon, WorkspaceLeaf } from 'obsidian';
 import type ControlTimePlugin from './main';
 import { ConfirmClearDayModal } from './confirm-clear-day-modal';
 import { registerDayHeadingInteractions } from './day-heading-menu';
+import { InsertDateModal } from './insert-date-modal';
 import { InsertTemplateModal } from './insert-template-modal';
 import { SaveDayAsTemplateModal } from './save-day-as-template-modal';
 import { TimeEntry } from './time-entry';
@@ -410,7 +411,8 @@ export class TimeEntryView extends ItemView {
 				},
 				() => this.openClearDayConfirmation(day.date),
 				() => this.openSaveDayAsTemplate(day.date),
-				() => this.openInsertTemplate(day.date)
+				() => this.openInsertTemplate(day.date),
+				() => this.openInsertFromDate(day.date)
 			);
 			const track = column.createDiv({
 				cls: 'control-time-day-track',
@@ -1309,33 +1311,35 @@ export class TimeEntryView extends ItemView {
 				const existingEntries = await this.plugin.timeEntries.readDay(
 					date
 				);
-				const copiedEntries = template.entries.map((entry) => {
-					const startMinute = getMinuteOfDay(
-						entry.startUtc,
-						entry.timeZone
-					);
-					const startUtc = wallTimeToUtc(
-						date,
-						formatClockTime(startMinute),
-						entry.timeZone
-					);
-					const durationMs =
-						Date.parse(entry.endUtc) - Date.parse(entry.startUtc);
-					return {
-						...entry,
-						id: window.crypto.randomUUID(),
-						startUtc,
-						endUtc: new Date(
-							Date.parse(startUtc) + durationMs
-						).toISOString(),
-					};
-				});
+				const copiedEntries = copyEntriesToDate(template.entries, date);
 				await this.plugin.timeEntries.writeDay(date, [
 					...existingEntries,
 					...copiedEntries,
 				]);
 				new Notice(
 					`Inserted ${copiedEntries.length} time entries from "${template.name}".`
+				);
+				await this.refresh();
+			}
+		).open();
+	}
+
+	private openInsertFromDate(date: string): void {
+		new InsertDateModal(
+			this.app,
+			this.plugin.timeEntries,
+			date,
+			async (sourceDate, sourceEntries) => {
+				const existingEntries = await this.plugin.timeEntries.readDay(
+					date
+				);
+				const copiedEntries = copyEntriesToDate(sourceEntries, date);
+				await this.plugin.timeEntries.writeDay(date, [
+					...existingEntries,
+					...copiedEntries,
+				]);
+				new Notice(
+					`Inserted ${copiedEntries.length} time entries from ${sourceDate}.`
 				);
 				await this.refresh();
 			}
@@ -1491,6 +1495,25 @@ function getMinuteOfDay(timestamp: string, timeZone: string): number {
 		throw new Error('Unable to determine the entry time.');
 	}
 	return hour * MINUTES_PER_HOUR + minute;
+}
+
+function copyEntriesToDate(entries: TimeEntry[], date: string): TimeEntry[] {
+	return entries.map((entry) => {
+		const startMinute = getMinuteOfDay(entry.startUtc, entry.timeZone);
+		const startUtc = wallTimeToUtc(
+			date,
+			formatClockTime(startMinute),
+			entry.timeZone
+		);
+		const durationMs =
+			Date.parse(entry.endUtc) - Date.parse(entry.startUtc);
+		return {
+			...entry,
+			id: window.crypto.randomUUID(),
+			startUtc,
+			endUtc: new Date(Date.parse(startUtc) + durationMs).toISOString(),
+		};
+	});
 }
 
 function formatDuration(durationMinutes: number): string {
