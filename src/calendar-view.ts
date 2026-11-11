@@ -52,6 +52,10 @@ export class TimeEntryView extends ItemView {
 	private toolbarEl?: HTMLElement;
 	private entriesEl?: HTMLElement;
 	private currentTimeInterval?: number;
+	private entriesByKey = new Map<
+		string,
+		{ date: string; entry: TimeEntry }
+	>();
 
 	constructor(
 		leaf: WorkspaceLeaf,
@@ -98,15 +102,54 @@ export class TimeEntryView extends ItemView {
 		this.contentEl.empty();
 	}
 
-	private async refresh(): Promise<void> {
+	private async refresh(updatedDates?: string[]): Promise<void> {
 		if (!this.toolbarEl || !this.entriesEl) {
 			return;
 		}
-		this.renderToolbar();
-		this.clearLongPressTimer();
-		this.clearQuickAddPreview();
-		this.entriesEl.empty();
 		try {
+			const schedule = this.entriesEl.querySelector<HTMLElement>(
+				'.control-time-schedule'
+			);
+			if (updatedDates && schedule) {
+				const columns = new Map(
+					Array.from(
+						schedule.querySelectorAll<HTMLElement>(
+							'.control-time-day'
+						)
+					).map((column) => [column.dataset.date, column])
+				);
+				const visibleDates = [...new Set(updatedDates)].filter((date) =>
+					columns.has(date)
+				);
+				if (visibleDates.length === 0) {
+					return;
+				}
+				const updatedDays = await Promise.all(
+					visibleDates.map(async (date) => ({
+						date,
+						entries: await this.plugin.timeEntries.readDay(date),
+					}))
+				);
+				for (const day of updatedDays) {
+					for (const key of this.entriesByKey.keys()) {
+						if (key.startsWith(`${day.date}\0`)) {
+							this.entriesByKey.delete(key);
+						}
+					}
+					const existingColumn = columns.get(day.date);
+					if (existingColumn) {
+						const replacement = this.createDayColumn(schedule, day);
+						existingColumn.replaceWith(replacement);
+					}
+				}
+				this.updateCurrentTimeIndicator();
+				return;
+			}
+
+			this.renderToolbar();
+			this.clearLongPressTimer();
+			this.clearQuickAddPreview();
+			this.entriesEl.empty();
 			if (this.mode === 'day') {
 				const entries = await this.plugin.timeEntries.readDay(
 					this.selectedDate
@@ -339,6 +382,76 @@ export class TimeEntryView extends ItemView {
 		return { start: this.rangeStartDate, end: this.rangeEndDate };
 	}
 
+	private createDayColumn(
+		parent: HTMLElement,
+		day: ScheduleDay
+	): HTMLElement {
+		const column = parent.createDiv({ cls: 'control-time-day' });
+		column.dataset.date = day.date;
+		const header = column.createDiv({ cls: 'control-time-day-header' });
+		const isToday = day.date === getLocalDate();
+		header.toggleClass('is-today', isToday);
+		const totalDuration = formatDuration(getTotalDuration(day.entries));
+		const dayTitle = header.createEl('button', {
+			cls: 'control-time-day-title',
+			attr: {
+				type: 'button',
+				'aria-label': `${formatDate(day.date, {
+					weekday: 'long',
+					month: 'long',
+					day: 'numeric',
+					year: 'numeric',
+				})}, total ${totalDuration}`,
+			},
+		});
+		dayTitle.createSpan({
+			cls: 'control-time-day-weekday',
+			text: formatDate(day.date, { weekday: 'short' }),
+		});
+		dayTitle.createSpan({
+			cls: 'control-time-day-date',
+			text: `${formatDate(day.date, { day: 'numeric' })} ${formatDate(
+				day.date,
+				{
+					month: 'short',
+				}
+			)}`,
+		});
+		dayTitle.createSpan({
+			cls: 'control-time-day-total',
+			text: totalDuration,
+		});
+		registerDayHeadingInteractions(
+			dayTitle,
+			() => {
+				this.selectedDate = day.date;
+				this.mode = 'day';
+				void this.refresh();
+			},
+			() => this.openClearDayConfirmation(day.date),
+			() => this.openSaveDayAsTemplate(day.date),
+			() => this.openInsertTemplate(day.date),
+			() => this.openInsertFromDate(day.date)
+		);
+		const track = column.createDiv({ cls: 'control-time-day-track' });
+		track
+			.createDiv({
+				cls: 'control-time-current-time',
+				attr: { 'aria-hidden': 'true' },
+			})
+			.createSpan({ cls: 'control-time-current-time-label' });
+		for (const entry of day.entries) {
+			this.entriesByKey.set(`${day.date}\0${entry.id}`, {
+				date: day.date,
+				entry,
+			});
+		}
+		for (const positioned of layoutEntries(day.entries)) {
+			this.renderPositionedEntry(track, day.date, positioned);
+		}
+		return column;
+	}
+
 	private renderSchedule(container: HTMLElement, days: ScheduleDay[]): void {
 		const scroll = container.createDiv({
 			cls: 'control-time-schedule-scroll',
@@ -363,75 +476,9 @@ export class TimeEntryView extends ItemView {
 				text: formatHour(hour),
 			});
 		}
-		const entriesByKey = new Map<
-			string,
-			{ date: string; entry: TimeEntry }
-		>();
+		this.entriesByKey.clear();
 		for (const day of days) {
-			const column = schedule.createDiv({ cls: 'control-time-day' });
-			column.dataset.date = day.date;
-			const header = column.createDiv({ cls: 'control-time-day-header' });
-			const isToday = day.date === getLocalDate();
-			header.toggleClass('is-today', isToday);
-			const totalDuration = formatDuration(getTotalDuration(day.entries));
-			const dayTitle = header.createEl('button', {
-				cls: 'control-time-day-title',
-				attr: {
-					type: 'button',
-					'aria-label': `${formatDate(day.date, {
-						weekday: 'long',
-						month: 'long',
-						day: 'numeric',
-						year: 'numeric',
-					})}, total ${totalDuration}`,
-				},
-			});
-			dayTitle.createSpan({
-				cls: 'control-time-day-weekday',
-				text: formatDate(day.date, {
-					weekday: 'short',
-				}),
-			});
-			dayTitle.createSpan({
-				cls: 'control-time-day-date',
-				text: `${formatDate(day.date, {
-					day: 'numeric',
-				})} ${formatDate(day.date, { month: 'short' })}`,
-			});
-			dayTitle.createSpan({
-				cls: 'control-time-day-total',
-				text: `${totalDuration}`,
-			});
-			registerDayHeadingInteractions(
-				dayTitle,
-				() => {
-					this.selectedDate = day.date;
-					this.mode = 'day';
-					void this.refresh();
-				},
-				() => this.openClearDayConfirmation(day.date),
-				() => this.openSaveDayAsTemplate(day.date),
-				() => this.openInsertTemplate(day.date),
-				() => this.openInsertFromDate(day.date)
-			);
-			const track = column.createDiv({
-				cls: 'control-time-day-track',
-			});
-			track
-				.createDiv({
-					cls: 'control-time-current-time',
-					attr: { 'aria-hidden': 'true' },
-				})
-				.createSpan({ cls: 'control-time-current-time-label' });
-			for (const entry of day.entries) {
-				entriesByKey.set(`${day.date}\0${entry.id}`, {
-					date: day.date,
-					entry,
-				});
-			}
-			for (const positioned of layoutEntries(day.entries)) {
-				this.renderPositionedEntry(track, day.date, positioned);
-			}
+			this.createDayColumn(schedule, day);
 		}
 
 		let activeDrag:
@@ -511,11 +558,10 @@ export class TimeEntryView extends ItemView {
 				) {
 					continue;
 				}
-				const dayIndex = Array.from(columns).indexOf(column);
-				const day = days[dayIndex];
+				const date = column.dataset.date;
 				if (
-					!day ||
-					(activeDrag.mode !== 'move' && day.date !== activeDrag.date)
+					!date ||
+					(activeDrag.mode !== 'move' && date !== activeDrag.date)
 				) {
 					continue;
 				}
@@ -570,7 +616,7 @@ export class TimeEntryView extends ItemView {
 					activeDrag.previewColor
 				);
 				activeDrag.target = {
-					date: day.date,
+					date,
 					minute: topMinute,
 					endMinute,
 					track,
@@ -692,7 +738,7 @@ export class TimeEntryView extends ItemView {
 			if (!date || !id) {
 				return;
 			}
-			const savedEntry = entriesByKey.get(`${date}\0${id}`);
+			const savedEntry = this.entriesByKey.get(`${date}\0${id}`);
 			if (!savedEntry) {
 				return;
 			}
@@ -834,7 +880,7 @@ export class TimeEntryView extends ItemView {
 			if (!card?.dataset.date || !card.dataset.entryId) {
 				return;
 			}
-			const savedEntry = entriesByKey.get(
+			const savedEntry = this.entriesByKey.get(
 				`${card.dataset.date}\0${card.dataset.entryId}`
 			);
 			if (
@@ -1035,12 +1081,12 @@ export class TimeEntryView extends ItemView {
 					endMinute - startMinute
 				)}.`
 			);
-			await this.refresh();
+			await this.refresh([date]);
 		} catch (error) {
 			const message =
 				error instanceof Error ? error.message : String(error);
 			new Notice(`Could not resize time entry: ${message}`);
-			await this.refresh();
+			await this.refresh([date]);
 		}
 	}
 
@@ -1162,12 +1208,12 @@ export class TimeEntryView extends ItemView {
 				}
 			}
 			new Notice(`Moved entry to ${targetDate} at ${startTime}.`);
-			await this.refresh();
+			await this.refresh([sourceDate, targetDate]);
 		} catch (error) {
 			const message =
 				error instanceof Error ? error.message : String(error);
 			new Notice(`Could not move time entry: ${message}`);
-			await this.refresh();
+			await this.refresh([sourceDate, targetDate]);
 		}
 	}
 
@@ -1264,7 +1310,7 @@ export class TimeEntryView extends ItemView {
 			}
 		}
 		new Notice('Time entry saved.');
-		await this.refresh();
+		await this.refresh([sourceDate, targetDate]);
 	}
 
 	private async deleteEntry(date: string, id: string): Promise<void> {
@@ -1274,7 +1320,7 @@ export class TimeEntryView extends ItemView {
 			entries.filter((entry) => entry.id !== id)
 		);
 		new Notice('Time entry deleted.');
-		await this.refresh();
+		await this.refresh([date]);
 	}
 
 	private openClearDayConfirmation(date: string): void {
@@ -1286,7 +1332,7 @@ export class TimeEntryView extends ItemView {
 			}
 			await this.plugin.timeEntries.writeDay(date, []);
 			new Notice('All time entries for the day were cleared.');
-			await this.refresh();
+			await this.refresh([date]);
 		}).open();
 	}
 
@@ -1319,7 +1365,7 @@ export class TimeEntryView extends ItemView {
 				new Notice(
 					`Inserted ${copiedEntries.length} time entries from "${template.name}".`
 				);
-				await this.refresh();
+				await this.refresh([date]);
 			}
 		).open();
 	}
@@ -1341,7 +1387,7 @@ export class TimeEntryView extends ItemView {
 				new Notice(
 					`Inserted ${copiedEntries.length} time entries from ${sourceDate}.`
 				);
-				await this.refresh();
+				await this.refresh([date]);
 			}
 		).open();
 	}
