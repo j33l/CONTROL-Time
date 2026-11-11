@@ -1363,6 +1363,7 @@ export class TimeEntryView extends ItemView {
 		new InsertTemplateModal(
 			this.app,
 			this.plugin.timeEntries,
+			this.plugin.settings.categories,
 			date,
 			async (template) => {
 				const existingEntries = await this.plugin.timeEntries.readDay(

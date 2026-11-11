@@ -1015,6 +1015,124 @@ If your plugin does not need CSS, delete this file.
 	min-height: 44px;
 }
 
+.control-time-template-preview {
+	margin-block: var(--size-4-4);
+	padding: var(--size-4-3);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	background: var(--background-secondary);
+}
+
+.control-time-template-preview-heading {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--size-2-2) var(--size-4-3);
+}
+
+.control-time-template-preview-heading h3 {
+	margin: 0;
+}
+
+.control-time-template-source-date,
+.control-time-template-stat-label,
+.control-time-template-entry-duration {
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+
+.control-time-template-summary {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+	gap: var(--size-4-2);
+	margin-block: var(--size-4-3);
+	padding-block: var(--size-4-2);
+	border-block: 1px solid var(--background-modifier-border);
+}
+
+.control-time-template-stat {
+	display: grid;
+	gap: var(--size-2-1);
+}
+
+.control-time-template-stat-value {
+	font-variant-numeric: tabular-nums;
+}
+
+.control-time-template-entry-list {
+	display: grid;
+	gap: var(--size-2-1);
+	max-height: min(18rem, 40vh);
+	overflow-y: auto;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.control-time-template-entry {
+	display: grid;
+	grid-template-columns: minmax(7rem, auto) minmax(0, 1fr);
+	gap: var(--size-4-3);
+	align-items: center;
+	padding: var(--size-2-2);
+	border-radius: var(--radius-s);
+}
+
+.control-time-template-entry:nth-child(even) {
+	background: var(--background-primary);
+}
+
+.control-time-template-entry-time,
+.control-time-template-entry-description {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: var(--size-2-2) var(--size-4-2);
+}
+
+.control-time-template-entry-range,
+.control-time-template-entry-name {
+	font-weight: var(--font-medium);
+}
+
+.control-time-template-entry-range {
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.control-time-template-entry-category {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--size-2-2);
+	padding: 1px var(--size-2-2);
+	border-radius: var(--radius-s);
+	background: var(--background-modifier-hover);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+
+.control-time-template-category-swatch {
+	flex: 0 0 0.65rem;
+	width: 0.65rem;
+	height: 0.65rem;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 50%;
+	background: var(--control-time-category-color);
+}
+
+.control-time-template-empty {
+	margin-bottom: 0;
+	color: var(--text-muted);
+}
+
+@media (max-width: 520px) {
+	.control-time-template-entry {
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--size-2-1);
+	}
+}
+
 .control-time-delete-button {
 	color: var(--text-error);
 	transition: color 120ms ease, background-color 120ms ease;

@@ -73,17 +73,17 @@ export class ControlTimeSettingTab extends PluginSettingTab {
 						void this.addCategory();
 					});
 			});
-			const categoryHeader = containerEl.createDiv({
-				cls: 'control-time-category-header',
-			});
-			categoryHeader.createSpan({
-				cls: 'control-time-category-header-name',
-				text: 'Name',
-			});
-			categoryHeader.createSpan({
-				cls: 'control-time-category-header-budget',
-				text: 'Budget (Hr)',
-			});
+		const categoryHeader = containerEl.createDiv({
+			cls: 'control-time-category-header',
+		});
+		categoryHeader.createSpan({
+			cls: 'control-time-category-header-name',
+			text: 'Name',
+		});
+		categoryHeader.createSpan({
+			cls: 'control-time-category-header-budget',
+			text: 'Budget (Hr)',
+		});
 		const categoryList = containerEl.createDiv({
 			cls: 'control-time-category-list',
 		});
