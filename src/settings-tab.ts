@@ -180,10 +180,10 @@ export class ControlTimeSettingTab extends PluginSettingTab {
 			button.extraSettingsEl.addClass(
 				'control-time-category-drag-handle'
 			);
-		setting.settingEl.insertBefore(
-			button.extraSettingsEl,
-			setting.settingEl.firstChild
-		);
+			setting.settingEl.insertBefore(
+				button.extraSettingsEl,
+				setting.settingEl.firstChild
+			);
 			button.extraSettingsEl.draggable = true;
 			button.extraSettingsEl.addEventListener(
 				'dragstart',
@@ -195,7 +195,9 @@ export class ControlTimeSettingTab extends PluginSettingTab {
 					if (event.dataTransfer) {
 						event.dataTransfer.effectAllowed = 'move';
 					}
-					setting.settingEl.addClass('control-time-category-dragging');
+					setting.settingEl.addClass(
+						'control-time-category-dragging'
+					);
 				}
 			);
 			button.extraSettingsEl.addEventListener('dragend', () => {

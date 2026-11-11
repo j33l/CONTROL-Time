@@ -11,6 +11,12 @@ export interface TimeEntry {
 	timeZone: string;
 }
 
+export interface TimeEntrySuggestion {
+	name: string;
+	category: string;
+	durationMinutes: number;
+}
+
 interface TimeEntryDocument {
 	controlTime: {
 		version: number;

@@ -1,4 +1,4 @@
-import { Notice, Plugin } from 'obsidian';
+import { Notice, Plugin, TAbstractFile } from 'obsidian';
 import { TimeEntryStore } from './time-entry-store';
 import { ControlTimeSettingTab } from './settings-tab';
 import {
@@ -22,6 +22,29 @@ export default class ControlTimePlugin extends Plugin {
 		this.timeEntries = new TimeEntryStore(
 			this.app.vault,
 			this.settings.entryFolder
+		);
+		const invalidateSuggestions = (
+			file: TAbstractFile,
+			oldPath?: string
+		): void => {
+			this.timeEntries.invalidateRecentSuggestionsForPath(file.path);
+			if (oldPath) {
+				this.timeEntries.invalidateRecentSuggestionsForPath(oldPath);
+			}
+		};
+		this.registerEvent(
+			this.app.vault.on('create', (file) => invalidateSuggestions(file))
+		);
+		this.registerEvent(
+			this.app.vault.on('modify', (file) => invalidateSuggestions(file))
+		);
+		this.registerEvent(
+			this.app.vault.on('delete', (file) => invalidateSuggestions(file))
+		);
+		this.registerEvent(
+			this.app.vault.on('rename', (file, oldPath) =>
+				invalidateSuggestions(file, oldPath)
+			)
 		);
 		this.addSettingTab(new ControlTimeSettingTab(this));
 		this.registerView(

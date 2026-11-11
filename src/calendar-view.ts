@@ -1235,7 +1235,9 @@ export class TimeEntryView extends ItemView {
 			(targetDate, entry) => this.saveEntry(date, targetDate, entry),
 			undefined,
 			startTime,
-			endTime
+			endTime,
+			(targetDate) =>
+				this.plugin.timeEntries.getRecentSuggestions(targetDate)
 		).open();
 	}
 

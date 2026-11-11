@@ -4,10 +4,12 @@ import {
 	parseTimeEntryFile,
 	stringifyTimeEntryFile,
 	TimeEntry,
+	TimeEntrySuggestion,
 	validateTimeEntryDate,
 } from './time-entry';
 
 export const DEFAULT_ENTRY_FOLDER = 'CONTROL Time';
+const SUGGESTION_HISTORY_DAYS = 90;
 
 export interface TimeEntryTemplate {
 	name: string;
@@ -17,6 +19,16 @@ export interface TimeEntryTemplate {
 
 export class TimeEntryStore {
 	private folderPath: string;
+	private suggestionIndex:
+		| { endDate: string; suggestions: TimeEntrySuggestion[] }
+		| undefined;
+	private suggestionIndexPromise:
+		| {
+				endDate: string;
+				promise: Promise<TimeEntrySuggestion[]>;
+		  }
+		| undefined;
+	private suggestionIndexGeneration = 0;
 
 	constructor(
 		private readonly vault: Vault,
@@ -36,7 +48,47 @@ export class TimeEntryStore {
 			}
 		}
 		this.folderPath = normalizedPath;
+		this.invalidateRecentSuggestions();
 		return normalizedPath;
+	}
+
+	getRecentSuggestions(endDate: string): Promise<TimeEntrySuggestion[]> {
+		validateTimeEntryDate(endDate);
+		if (this.suggestionIndex?.endDate === endDate) {
+			return Promise.resolve(this.suggestionIndex.suggestions);
+		}
+		if (this.suggestionIndexPromise?.endDate === endDate) {
+			return this.suggestionIndexPromise.promise;
+		}
+
+		const generation = this.suggestionIndexGeneration;
+		let promise: Promise<TimeEntrySuggestion[]>;
+		promise = this.buildRecentSuggestions(endDate)
+			.then((suggestions) => {
+				if (generation !== this.suggestionIndexGeneration) {
+					return this.getRecentSuggestions(endDate);
+				}
+				this.suggestionIndex = { endDate, suggestions };
+				return suggestions;
+			})
+			.finally(() => {
+				if (this.suggestionIndexPromise?.promise === promise) {
+					this.suggestionIndexPromise = undefined;
+				}
+			});
+		this.suggestionIndexPromise = { endDate, promise };
+		return promise;
+	}
+
+	invalidateRecentSuggestionsForPath(path: string): void {
+		const prefix = `${this.folderPath}/`;
+		if (
+			!path.startsWith(prefix) ||
+			!/^\d{4}-\d{2}-\d{2}_CT\.md$/.test(path.slice(prefix.length))
+		) {
+			return;
+		}
+		this.invalidateRecentSuggestions();
 	}
 
 	async readDay(date: string): Promise<TimeEntry[]> {
@@ -68,12 +120,82 @@ export class TimeEntryStore {
 		const existing = this.vault.getAbstractFileByPath(path);
 		if (existing instanceof TFile) {
 			await this.vault.process(existing, () => content);
+			this.invalidateRecentSuggestionsForPath(path);
 			return;
 		}
 		if (existing) {
 			throw new Error(`A folder already exists at ${path}.`);
 		}
 		await this.vault.create(path, content);
+		this.invalidateRecentSuggestionsForPath(path);
+	}
+
+	private async buildRecentSuggestions(
+		endDate: string
+	): Promise<TimeEntrySuggestion[]> {
+		const endTimestamp = Date.parse(`${endDate}T00:00:00.000Z`);
+		const dates = Array.from(
+			{ length: SUGGESTION_HISTORY_DAYS },
+			(_, index) =>
+				new Date(endTimestamp - index * 24 * 60 * 60 * 1000)
+					.toISOString()
+					.slice(0, 10)
+		);
+		const entriesByDate: TimeEntry[][] = Array.from(
+			{ length: dates.length },
+			() => []
+		);
+		const workerCount = Math.min(8, dates.length);
+		await Promise.all(
+			Array.from({ length: workerCount }, async (_, workerIndex) => {
+				for (
+					let dateIndex = workerIndex;
+					dateIndex < dates.length;
+					dateIndex += workerCount
+				) {
+					const date = dates[dateIndex];
+					if (!date) {
+						continue;
+					}
+					try {
+						entriesByDate[dateIndex] = await this.readDay(date);
+					} catch {
+						entriesByDate[dateIndex] = [];
+					}
+				}
+			})
+		);
+		const suggestions = new Map<string, TimeEntrySuggestion>();
+		for (const entries of entriesByDate) {
+			for (const entry of entries) {
+				const durationMinutes = Math.round(
+					(Date.parse(entry.endUtc) - Date.parse(entry.startUtc)) /
+						60000
+				);
+				if (durationMinutes < 1) {
+					continue;
+				}
+				const key = `${entry.name
+					.trim()
+					.toLocaleLowerCase()}\u0000${entry.category
+					.trim()
+					.toLocaleLowerCase()}`;
+				if (!suggestions.has(key)) {
+					suggestions.set(key, {
+						name: entry.name,
+						category: entry.category,
+						durationMinutes,
+					});
+				}
+			}
+		}
+		return [...suggestions.values()];
+	}
+
+	private invalidateRecentSuggestions(): void {
+		this.suggestionIndexGeneration += 1;
+		this.suggestionIndex = undefined;
+		this.suggestionIndexPromise = undefined;
 	}
 
 	async writeTemplate(

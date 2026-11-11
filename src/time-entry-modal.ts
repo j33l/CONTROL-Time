@@ -1,5 +1,5 @@
 import { App, Modal, setIcon } from 'obsidian';
-import { TimeEntry } from './time-entry';
+import { TimeEntry, TimeEntrySuggestion } from './time-entry';
 
 export interface TimeEntryCategoryOption {
 	name: string;
@@ -18,7 +18,10 @@ export class TimeEntryModal extends Modal {
 		) => Promise<void>,
 		private readonly onDelete?: (id: string) => Promise<void>,
 		private readonly initialStartTime?: string,
-		private readonly initialEndTime?: string
+		private readonly initialEndTime?: string,
+		private readonly getRecentSuggestions?: (
+			date: string
+		) => Promise<TimeEntrySuggestion[]>
 	) {
 		super(app);
 	}
@@ -33,7 +36,8 @@ export class TimeEntryModal extends Modal {
 		const form = this.contentEl.createEl('form', {
 			cls: 'control-time-entry-form',
 		});
-		const nameInput = this.addTextField(form, 'Name', 'text');
+		const nameField = form.createDiv({ cls: 'control-time-name-field' });
+		const nameInput = this.addTextField(nameField, 'Name', 'text');
 		nameInput.maxLength = 120;
 		nameInput.required = true;
 		nameInput.value = this.existingEntry?.name ?? '';
@@ -48,11 +52,12 @@ export class TimeEntryModal extends Modal {
 			cls: 'control-time-field-label',
 			text: 'Category',
 		});
-		const categoryInput = addCategoryPicker(
+		const categoryPicker = addCategoryPicker(
 			categoryField,
 			this.categories,
 			this.existingEntry?.category ?? this.categories[0]?.name ?? ''
 		);
+		const categoryInput = categoryPicker.input;
 		const dateInput = this.addTextField(categoryDateFields, 'Date', 'date');
 		dateInput.value = this.date;
 
@@ -132,6 +137,18 @@ export class TimeEntryModal extends Modal {
 		endInput.addEventListener('input', updateDurationFromTimes);
 		durationInput.addEventListener('input', updateEndFromDuration);
 		updateDurationFromTimes();
+		const suggestionControl = this.getRecentSuggestions
+			? addEntrySuggestions(
+					nameField,
+					nameInput,
+					dateInput,
+					categoryPicker,
+					startInput,
+					durationInput,
+					updateEndFromDuration,
+					this.getRecentSuggestions
+			  )
+			: undefined;
 		const durationControls = form.createDiv({
 			cls: 'control-time-duration-controls',
 		});
@@ -226,6 +243,9 @@ export class TimeEntryModal extends Modal {
 				return;
 			}
 			event.preventDefault();
+			if (suggestionControl?.selectActive()) {
+				return;
+			}
 			const submitButton =
 				!event.shiftKey && saveNextButton ? saveNextButton : saveButton;
 			form.requestSubmit(submitButton);
@@ -380,6 +400,189 @@ export class TimeEntryModal extends Modal {
 	}
 }
 
+interface CategoryPickerControl {
+	input: HTMLInputElement;
+	setValue: (categoryName: string) => void;
+}
+
+interface EntrySuggestionControl {
+	selectActive: () => boolean;
+}
+
+function addEntrySuggestions(
+	container: HTMLElement,
+	nameInput: HTMLInputElement,
+	dateInput: HTMLInputElement,
+	categoryPicker: CategoryPickerControl,
+	startInput: HTMLInputElement,
+	durationInput: HTMLInputElement,
+	updateEndFromDuration: () => void,
+	getRecentSuggestions: (date: string) => Promise<TimeEntrySuggestion[]>
+): EntrySuggestionControl {
+	const listId = `control-time-entry-suggestions-${window.crypto.randomUUID()}`;
+	const list = container.createDiv({
+		cls: 'control-time-entry-suggestions',
+		attr: {
+			id: listId,
+			role: 'listbox',
+			'aria-label': 'Matching time entries',
+		},
+	});
+	list.hidden = true;
+	nameInput.setAttribute('role', 'combobox');
+	nameInput.setAttribute('aria-autocomplete', 'list');
+	nameInput.setAttribute('aria-expanded', 'false');
+	nameInput.setAttribute('aria-controls', listId);
+
+	let suggestions: TimeEntrySuggestion[] = [];
+	let visibleSuggestions: TimeEntrySuggestion[] = [];
+	let activeIndex = -1;
+	let requestId = 0;
+	const close = (): void => {
+		list.hidden = true;
+		nameInput.setAttribute('aria-expanded', 'false');
+		nameInput.removeAttribute('aria-activedescendant');
+		activeIndex = -1;
+	};
+	const setActive = (index: number): void => {
+		activeIndex = index;
+		for (
+			let optionIndex = 0;
+			optionIndex < list.children.length;
+			optionIndex += 1
+		) {
+			const option = list.children[optionIndex];
+			if (!(option instanceof HTMLElement)) {
+				continue;
+			}
+			const isActive = optionIndex === activeIndex;
+			option.setAttribute('aria-selected', String(isActive));
+			if (isActive) {
+				nameInput.setAttribute('aria-activedescendant', option.id);
+			}
+		}
+	};
+	const selectSuggestion = (suggestion: TimeEntrySuggestion): void => {
+		nameInput.value = suggestion.name;
+		categoryPicker.setValue(suggestion.category);
+		durationInput.value = formatDuration(suggestion.durationMinutes);
+		updateEndFromDuration();
+		close();
+		nameInput.focus();
+	};
+	const render = (): void => {
+		list.empty();
+		activeIndex = -1;
+		nameInput.removeAttribute('aria-activedescendant');
+		const query = nameInput.value.trim().toLocaleLowerCase();
+		visibleSuggestions = query
+			? suggestions
+					.filter((suggestion) =>
+						suggestion.name
+							.trim()
+							.toLocaleLowerCase()
+							.startsWith(query)
+					)
+					.slice(0, 8)
+			: [];
+		for (let index = 0; index < visibleSuggestions.length; index += 1) {
+			const suggestion = visibleSuggestions[index];
+			if (!suggestion) {
+				continue;
+			}
+			const option = list.createDiv({
+				cls: 'control-time-entry-suggestion',
+				attr: {
+					id: `${listId}-option-${index}`,
+					role: 'option',
+					'aria-selected': 'false',
+				},
+			});
+			option.createSpan({
+				cls: 'control-time-entry-suggestion-name',
+				text: suggestion.name,
+			});
+			option.createSpan({
+				cls: 'control-time-entry-suggestion-details',
+				text: `${suggestion.category} | ${formatDuration(
+					suggestion.durationMinutes
+				)}`,
+			});
+			option.addEventListener('mousedown', (event: MouseEvent) => {
+				event.preventDefault();
+			});
+			option.addEventListener('click', () =>
+				selectSuggestion(suggestion)
+			);
+		}
+		const expanded = visibleSuggestions.length > 0;
+		list.hidden = !expanded;
+		nameInput.setAttribute('aria-expanded', String(expanded));
+	};
+	const loadSuggestions = async (date: string): Promise<void> => {
+		const currentRequest = ++requestId;
+		suggestions = [];
+		render();
+		try {
+			const loadedSuggestions = await getRecentSuggestions(date);
+			if (currentRequest !== requestId) {
+				return;
+			}
+			suggestions = loadedSuggestions;
+			render();
+		} catch {
+			if (currentRequest === requestId) {
+				suggestions = [];
+				render();
+			}
+		}
+	};
+	nameInput.addEventListener('input', render);
+	nameInput.addEventListener('keydown', (event: KeyboardEvent) => {
+		if (event.key === 'Escape' && !list.hidden) {
+			event.preventDefault();
+			close();
+		} else if (event.key === 'ArrowDown' && visibleSuggestions.length > 0) {
+			event.preventDefault();
+			if (list.hidden) {
+				render();
+			}
+			setActive((activeIndex + 1) % visibleSuggestions.length);
+		} else if (event.key === 'ArrowUp' && visibleSuggestions.length > 0) {
+			event.preventDefault();
+			if (list.hidden) {
+				render();
+			}
+			setActive(
+				(activeIndex - 1 + visibleSuggestions.length) %
+					visibleSuggestions.length
+			);
+		}
+	});
+	dateInput.addEventListener('change', () => {
+		void loadSuggestions(dateInput.value);
+	});
+	container.addEventListener('focusout', (event: FocusEvent) => {
+		if (
+			!(event.relatedTarget instanceof Node) ||
+			!container.contains(event.relatedTarget)
+		) {
+			close();
+		}
+	});
+	void loadSuggestions(dateInput.value);
+	return {
+		selectActive: () => {
+			const suggestion = visibleSuggestions[activeIndex];
+			if (list.hidden || !suggestion) {
+				return false;
+			}
+			selectSuggestion(suggestion);
+			return true;
+		},
+	};
+}
+
 function parseTimeInput(time: string): number | undefined {
 	const match = /^(\d{2}):(\d{2})$/.exec(time);
 	if (!match) {
@@ -444,7 +647,7 @@ function addCategoryPicker(
 	container: HTMLElement,
 	categories: TimeEntryCategoryOption[],
 	selectedCategory: string
-): HTMLInputElement {
+): CategoryPickerControl {
 	const picker = container.createDiv({ cls: 'control-time-category-picker' });
 	const valueInput = picker.createEl('input', {
 		attr: { type: 'hidden', name: 'category' },
@@ -453,7 +656,12 @@ function addCategoryPicker(
 		categories.find((category) => category.name === selectedCategory) ??
 		categories[0];
 	if (!selected) {
-		return valueInput;
+		return {
+			input: valueInput,
+			setValue: (categoryName) => {
+				valueInput.value = categoryName;
+			},
+		};
 	}
 	valueInput.value = selected.name;
 
@@ -514,6 +722,7 @@ function addCategoryPicker(
 			'--control-time-category-color',
 			category.color
 		);
+		selectedSwatch.removeClass('control-time-category-swatch-muted');
 		for (let index = 0; index < options.length; index += 1) {
 			options[index]?.setAttribute(
 				'aria-selected',
@@ -522,6 +731,19 @@ function addCategoryPicker(
 		}
 		setExpanded(false);
 		trigger.focus();
+	};
+	const setValue = (categoryName: string): void => {
+		const category = categories.find((item) => item.name === categoryName);
+		if (category) {
+			selectCategory(category);
+			return;
+		}
+		valueInput.value = categoryName;
+		selectedName.setText(categoryName);
+		selectedSwatch.addClass('control-time-category-swatch-muted');
+		for (const option of options) {
+			option.setAttribute('aria-selected', 'false');
+		}
 	};
 
 	for (let index = 0; index < categories.length; index += 1) {
@@ -627,7 +849,7 @@ function addCategoryPicker(
 			setExpanded(false);
 		}
 	});
-	return valueInput;
+	return { input: valueInput, setValue };
 }
 
 export class ConfirmDeleteTimeEntryModal extends Modal {
