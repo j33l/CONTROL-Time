@@ -1229,11 +1229,29 @@ If your plugin does not need CSS, delete this file.
 	gap: var(--size-2-2);
 }
 
+.control-time-analysis-category-header,
 .control-time-analysis-category-row {
 	display: grid;
-	grid-template-columns: minmax(100px, 1fr) 76px minmax(80px, 1.2fr) 52px;
-	align-items: center;
+	grid-template-columns: minmax(100px, 1fr) 76px 76px minmax(80px, 1.2fr) 52px;
 	gap: var(--size-4-2);
+	align-items: center;
+}
+
+.control-time-analysis-category-header {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	text-align: end;
+}
+
+.control-time-analysis-category-header-spent {
+	grid-column: 2;
+}
+
+.control-time-analysis-category-header-budget {
+	grid-column: 3;
+}
+
+.control-time-analysis-category-row {
 	min-height: 32px;
 }
 
@@ -1255,6 +1273,7 @@ If your plugin does not need CSS, delete this file.
 }
 
 .control-time-analysis-category-duration,
+.control-time-analysis-category-budget,
 .control-time-analysis-category-share {
 	color: var(--text-muted);
 	font-size: var(--font-ui-small);
@@ -1262,7 +1281,12 @@ If your plugin does not need CSS, delete this file.
 	text-align: end;
 }
 
+.control-time-analysis-category-budget {
+	font-size: var(--font-ui-smaller);
+}
+
 .control-time-analysis-category-bar {
+	position: relative;
 	height: 20px;
 	background: var(--background-secondary);
 }
@@ -1270,6 +1294,15 @@ If your plugin does not need CSS, delete this file.
 .control-time-analysis-category-fill {
 	height: 100%;
 	min-width: 2px;
+}
+
+.control-time-analysis-category-budget-marker {
+	position: absolute;
+	top: -3px;
+	bottom: -3px;
+	width: 2px;
+	transform: translateX(-50%);
+	background: var(--text-normal);
 }
 
 .control-time-analysis-empty,
@@ -1356,8 +1389,9 @@ If your plugin does not need CSS, delete this file.
 		flex: 1 1 130px;
 	}
 
+	.control-time-analysis-category-header,
 	.control-time-analysis-category-row {
-		grid-template-columns: minmax(80px, 1fr) 68px minmax(48px, 0.8fr) 44px;
+		grid-template-columns: minmax(80px, 1fr) 68px 68px minmax(48px, 0.8fr) 44px;
 		gap: var(--size-2-2);
 	}
 

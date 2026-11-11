@@ -14,6 +14,7 @@ interface CategoryTotal {
 	name: string;
 	color: string;
 	milliseconds: number;
+	weeklyBudgetHours: number;
 }
 
 export class AnalysisView extends ItemView {
@@ -229,6 +230,16 @@ export class AnalysisView extends ItemView {
 		const entryTotals = new Map<string, number>();
 		let totalMilliseconds = 0;
 		let totalEntries = 0;
+		for (const category of this.plugin.settings.categories) {
+			if (category.weeklyBudgetHours > 0) {
+				categoryTotals.set(category.name, {
+					name: category.name,
+					color: category.color,
+					milliseconds: 0,
+					weeklyBudgetHours: category.weeklyBudgetHours,
+				});
+			}
+		}
 		for (const day of days) {
 			for (const entry of day.entries) {
 				const milliseconds =
@@ -240,6 +251,7 @@ export class AnalysisView extends ItemView {
 					name: entry.category,
 					color: category?.color ?? '#87949e',
 					milliseconds: 0,
+					weeklyBudgetHours: category?.weeklyBudgetHours ?? 0,
 				};
 				current.milliseconds += milliseconds;
 				categoryTotals.set(entry.category, current);
@@ -295,7 +307,8 @@ export class AnalysisView extends ItemView {
 		this.renderCategoryChart(
 			categorySection,
 			categories,
-			totalMilliseconds
+			totalMilliseconds,
+			dateDifference(this.startDate, this.endDate) + 1
 		);
 	}
 
@@ -389,7 +402,8 @@ export class AnalysisView extends ItemView {
 	private renderCategoryChart(
 		container: HTMLElement,
 		categories: CategoryTotal[],
-		totalMilliseconds: number
+		totalMilliseconds: number,
+		periodDays: number
 	): void {
 		const body = container.createDiv({
 			cls: 'control-time-analysis-category-body',
@@ -428,6 +442,30 @@ export class AnalysisView extends ItemView {
 			});
 			return;
 		}
+		const categoryHeader = legend.createDiv({
+			cls: 'control-time-analysis-category-header',
+		});
+		categoryHeader.createSpan({
+			cls: 'control-time-analysis-category-header-spent',
+			text: 'Spent',
+		});
+		categoryHeader.createSpan({
+			cls: 'control-time-analysis-category-header-budget',
+			text: 'Budget',
+		});
+		const budgets = new Map(
+			categories.map((category) => [
+				category.name,
+				(category.weeklyBudgetHours * 60 * 60 * 1000 * periodDays) / 7,
+			])
+		);
+		const scaleMaximum = Math.max(
+			1,
+			...categories.flatMap((category) => [
+				category.milliseconds,
+				budgets.get(category.name) ?? 0,
+			])
+		);
 		for (const category of categories) {
 			const share =
 				totalMilliseconds > 0
@@ -447,14 +485,39 @@ export class AnalysisView extends ItemView {
 				cls: 'control-time-analysis-category-duration',
 				text: formatDuration(category.milliseconds),
 			});
+			const budget = budgets.get(category.name) ?? 0;
+			row.createDiv({
+				cls: 'control-time-analysis-category-budget',
+				text:
+					category.weeklyBudgetHours > 0
+						? formatDuration(budget)
+						: 'No budget',
+				attr: {
+					title:
+						category.weeklyBudgetHours > 0
+							? `Budget for selected range: ${formatDuration(budget)}`
+							: 'No weekly budget set',
+				},
+			});
 			const bar = row.createDiv({
 				cls: 'control-time-analysis-category-bar',
 			});
+			bar.setAttribute(
+				'aria-label',
+				`${category.name}: ${formatDuration(category.milliseconds)} logged, ${category.weeklyBudgetHours > 0 ? `${formatDuration(budget)} budget for selected range` : 'no budget set'}`
+			);
+			bar.setAttribute('role', 'img');
 			const fill = bar.createDiv({
 				cls: 'control-time-analysis-category-fill',
 			});
-			fill.style.width = `${share}%`;
+			fill.style.width = `${(category.milliseconds / scaleMaximum) * 100}%`;
 			fill.style.backgroundColor = category.color;
+			if (budget > 0) {
+				const marker = bar.createDiv({
+					cls: 'control-time-analysis-category-budget-marker',
+				});
+				marker.style.left = `${(budget / scaleMaximum) * 100}%`;
+			}
 			row.createDiv({
 				cls: 'control-time-analysis-category-share',
 				text: `${share.toFixed(1)}%`,
