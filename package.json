@@ -1,6 +1,6 @@
 {
 	"name": "CONTROL Time",
-	"version": "0.1.0",
+	"version": "1.0.0",
 	"description": "Time Management and Analysis Plugin for Obsidian",
 	"main": "main.js",
 	"type": "module",
