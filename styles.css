@@ -53,6 +53,23 @@ If your plugin does not need CSS, delete this file.
 	scrollbar-gutter: stable;
 }
 
+.control-time-category-header {
+	display: flex;
+	gap: 0.75rem;
+	padding: 0.25rem 0.5rem 0.4rem 5.75rem;
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+
+.control-time-category-header-name {
+	flex: 1 1 10rem;
+	max-width: 16rem;
+}
+
+.control-time-category-header-budget {
+	flex: 0 0 5rem;
+}
+
 .control-time-clockify-import-setting {
 	margin-top: 1.5rem;
 }
@@ -86,6 +103,11 @@ If your plugin does not need CSS, delete this file.
 	flex: 1 1 10rem;
 	width: auto;
 	max-width: 16rem;
+}
+
+.control-time-category-row .control-time-category-budget-input {
+	flex: 0 0 5rem;
+	width: 5rem;
 }
 
 .control-time-category-row .setting-item-control input[type='color'] {

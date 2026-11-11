@@ -73,6 +73,17 @@ export class ControlTimeSettingTab extends PluginSettingTab {
 						void this.addCategory();
 					});
 			});
+			const categoryHeader = containerEl.createDiv({
+				cls: 'control-time-category-header',
+			});
+			categoryHeader.createSpan({
+				cls: 'control-time-category-header-name',
+				text: 'Name',
+			});
+			categoryHeader.createSpan({
+				cls: 'control-time-category-header-budget',
+				text: 'Budget (Hr)',
+			});
 		const categoryList = containerEl.createDiv({
 			cls: 'control-time-category-list',
 		});
@@ -153,6 +164,25 @@ export class ControlTimeSettingTab extends PluginSettingTab {
 					}
 					category.name = name;
 					setting.setDesc('');
+					await this.persistSettings();
+				});
+		});
+		setting.addText((text) => {
+			text.inputEl.type = 'number';
+			text.inputEl.addClass('control-time-category-budget-input');
+			text.inputEl.min = '0';
+			text.inputEl.step = '0.25';
+			text.setPlaceholder('Weekly budget (hrs)')
+				.setValue(String(category.weeklyBudgetHours))
+				.onChange(async (value) => {
+					const weeklyBudgetHours = Number(value);
+					if (
+						!Number.isFinite(weeklyBudgetHours) ||
+						weeklyBudgetHours < 0
+					) {
+						return;
+					}
+					category.weeklyBudgetHours = weeklyBudgetHours;
 					await this.persistSettings();
 				});
 		});
@@ -269,6 +299,7 @@ export class ControlTimeSettingTab extends PluginSettingTab {
 		this.plugin.settings.categories.push({
 			name,
 			color: '#4c9f8b',
+			weeklyBudgetHours: 0,
 			active: true,
 			sortOrder: this.plugin.settings.categories.length,
 		});

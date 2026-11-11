@@ -3,6 +3,7 @@ import { DEFAULT_ENTRY_FOLDER, normalizeEntryFolder } from './time-entry-store';
 export interface TimeCategory {
 	name: string;
 	color: string;
+	weeklyBudgetHours: number;
 	active: boolean;
 	sortOrder: number;
 }
@@ -18,6 +19,7 @@ export const DEFAULT_SETTINGS: ControlTimeSettings = {
 		{
 			name: 'General',
 			color: '#4c9f8b',
+			weeklyBudgetHours: 0,
 			active: true,
 			sortOrder: 0,
 		},
@@ -94,6 +96,12 @@ function normalizeCategory(value: unknown, index: number): TimeCategory | null {
 	return {
 		name,
 		color: value.color,
+		weeklyBudgetHours:
+			typeof value.weeklyBudgetHours === 'number' &&
+			Number.isFinite(value.weeklyBudgetHours) &&
+			value.weeklyBudgetHours >= 0
+				? value.weeklyBudgetHours
+				: 0,
 		active: typeof value.active === 'boolean' ? value.active : true,
 		sortOrder:
 			typeof value.sortOrder === 'number' &&

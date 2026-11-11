@@ -173,6 +173,7 @@ export default class ControlTimePlugin extends Plugin {
 			categories.push({
 				name: name.trim(),
 				color: '#4c9f8b',
+				weeklyBudgetHours: 0,
 				active: true,
 				sortOrder: categories.length,
 			});
